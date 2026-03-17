@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ZyroLog MMO — Shell</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Oxanium:wght@300;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:   #05070A;
+  --gold:  #D4AF37;
+  --neon:  #00FFB2;
+  --cyber: #00C8FF;
+  --pink:  #FF2D78;
+  --xp:    #B36CFF;
+  --sat:   #F7931A;
+  --panel: rgba(9,12,20,0.97);
+  --border:rgba(212,175,55,0.15);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100dvh; overflow: hidden;
+  background: var(--ink);
+  font-family: 'Oxanium', sans-serif;
+  color: #ddd;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── FRAME CONTAINER ── */
+#frame-wrap {
+  position: absolute; inset: 0;
+  transition: opacity 0.45s ease;
+}
+#frame-wrap.fading { opacity: 0; pointer-events: none; }
+
+iframe#shell-frame {
+  width: 100%; height: 100%;
+  border: none; display: block;
+  background: var(--ink);
+}
+
+/* ── TRANSITION OVERLAY ── */
+#transition-overlay {
+  position: fixed; inset: 0; z-index: 9000;
+  background: var(--ink);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 20px;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+#transition-overlay.active { opacity: 1; pointer-events: auto; }
+
+.tov-logo {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(14px, 4vw, 28px);
+  color: var(--gold);
+  text-shadow: 0 0 40px rgba(212,175,55,0.5), 0 0 80px rgba(212,175,55,0.15);
+  letter-spacing: .06em; line-height: 1.6; text-align: center;
+}
+.tov-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(8px, 2vw, 11px);
+  color: rgba(0,255,178,0.6); letter-spacing: .25em; text-transform: uppercase;
+}
+.tov-bar-wrap {
+  width: clamp(200px, 50vw, 340px);
+  height: 3px; background: rgba(212,175,55,0.1); border-radius: 2px; overflow: hidden;
+}
+.tov-bar {
+  height: 100%; width: 0%; background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+  transition: width 0.05s linear;
+}
+.tov-status {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px, 1.8vw, 10px);
+  color: rgba(0,255,178,0.5); letter-spacing: .2em;
+}
+
+/* ── GLOBAL NOTIF BANNER ── */
+#global-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 8999;
+  background: linear-gradient(90deg,rgba(57,255,20,.12),rgba(57,255,20,.04));
+  border-bottom: 1px solid #39FF14; color: #39FF14;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(8px, 2vw, 11px); letter-spacing: .12em;
+  padding: 8px 20px; text-align: center;
+  display: none; animation: bani .3s ease;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@keyframes bani { from{transform:translateY(-100%);opacity:0} to{transform:translateY(0);opacity:1} }
+
+/* ── BASE ENTRY OVERLAY (Transição de Câmera) ── */
+#base-entry {
+  position: fixed; inset: 0; z-index: 8500;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+  pointer-events: none;
+}
+#base-entry.active { display: flex; pointer-events: auto; }
+
+#base-sheet {
+  width: 100%; max-height: 92dvh;
+  background: var(--panel);
+  border-top: 1px solid var(--gold);
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 0.55s cubic-bezier(0.34, 1.26, 0.64, 1);
+  box-shadow: 0 -20px 60px rgba(212,175,55,0.12), 0 -4px 20px rgba(0,0,0,0.6);
+}
+#base-entry.active #base-sheet { transform: translateY(0); }
+
+#base-sheet-handle {
+  width: 40px; height: 4px; background: rgba(212,175,55,0.3);
+  border-radius: 2px; margin: 12px auto 0;
+}
+#base-sheet-close {
+  position: absolute; top: 12px; right: 16px;
+  font-family: 'Press Start 2P', monospace; font-size: 8px;
+  color: rgba(255,255,255,0.3); background: transparent;
+  border: 1px solid rgba(255,255,255,0.1); border-radius: 4px;
+  padding: 5px 10px; cursor: pointer; transition: all .2s;
+  z-index: 1;
+}
+#base-sheet-close:hover { color: var(--pink); border-color: var(--pink); }
+
+iframe#dash-frame {
+  width: 100%;
+  height: calc(92dvh - 60px);
+  border: none; display: block;
+}
+
+/* ── CANVAS VIGNETTE (quando base aberta) ── */
+#map-vignette {
+  position: fixed; inset: 0; z-index: 8400;
+  background: rgba(5,7,10,0.75);
+  opacity: 0; pointer-events: none;
+  transition: opacity .5s ease;
+  backdrop-filter: blur(3px);
+}
+#map-vignette.active { opacity: 1; }
+
+/* ── WORKER STATUS PILL ── */
+#worker-pill {
+  position: fixed; bottom: max(env(safe-area-inset-bottom),12px); right: 14px;
+  z-index: 7000;
+  background: var(--panel); border: 1px solid rgba(0,255,178,0.15);
+  border-radius: 20px; padding: 4px 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px, 1.6vw, 9px); color: rgba(0,255,178,0.5);
+  display: flex; align-items: center; gap: 6px;
+  pointer-events: none;
+  transition: opacity .5s;
+}
+#worker-pill .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--neon); box-shadow: 0 0 6px var(--neon);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot { 0%,100%{opacity:1}50%{opacity:.3} }
+</style>
+</head>
+<body>
+
+<!-- Global Notification Banner -->
+<div id="global-banner"></div>
+
+<!-- Worker Status -->
+<div id="worker-pill">
+  <div class="dot"></div>
+  <span id="worker-label">Worker v4 · Standby</span>
+</div>
+
+<!-- Map Vignette (quando base abre) -->
+<div id="map-vignette"></div>
+
+<!-- Frame principal — começa com setup.html -->
+<div id="frame-wrap">
+  <iframe id="shell-frame" src="setup.html" title="ZyroLog Shell"></iframe>
+</div>
+
+<!-- Transition Overlay -->
+<div id="transition-overlay">
+  <div class="tov-logo">ZYRO<span style="color:var(--neon)">LOG</span></div>
+  <div class="tov-sub" id="tov-status-text">Inicializando...</div>
+  <div class="tov-bar-wrap"><div class="tov-bar" id="tov-bar"></div></div>
+  <div class="tov-status" id="tov-module">CARREGANDO MÓDULO</div>
+</div>
+
+<!-- Base Entry Sheet (Dashboard slide-up) -->
+<div id="base-entry">
+  <div id="map-vignette-inner"></div>
+  <div id="base-sheet">
+    <div id="base-sheet-handle"></div>
+    <button id="base-sheet-close" onclick="closeBase()">✕ SAIR DA BASE</button>
+    <iframe id="dash-frame" src="" title="Dashboard"></iframe>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  WORKER v4 — Simulado (substitui por Cloudflare Worker real)
+// ═══════════════════════════════════════════════════
+const WorkerV4 = {
+  state: {
+    identity: null,
+    xp: 0, sats: 0, missions: 0,
+    position: { x: 0, y: 0 },
+    onlineAt: null,
+  },
+
+  init() {
+    const saved = localStorage.getItem('zyro_identity');
+    if (saved) this.state.identity = JSON.parse(saved);
+    this.state.onlineAt = Date.now();
+    this._updatePill('Worker v4 · Online');
+    console.log('[WorkerV4] Inicializado', this.state);
+  },
+
+  setIdentity(id) {
+    this.state.identity = id;
+    localStorage.setItem('zyro_identity', JSON.stringify(id));
+    this._broadcast({ type: 'WORKER_IDENTITY_SET', identity: id });
+  },
+
+  addXP(amount) {
+    this.state.xp += amount;
+    this._broadcast({ type: 'WORKER_XP_UPDATE', xp: this.state.xp });
+  },
+
+  addSats(amount) {
+    this.state.sats += amount;
+    this._broadcast({ type: 'WORKER_SATS_UPDATE', sats: this.state.sats });
+  },
+
+  updatePosition(x, y) {
+    this.state.position = { x, y };
+  },
+
+  getHash() {
+    const s = JSON.stringify(this.state.identity) + this.state.onlineAt;
+    let h = 0xdeadbeef;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 2654435761);
+    return ((h ^ (h >>> 16)) >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  },
+
+  _broadcast(msg) {
+    // Envia para o iframe ativo
+    const fr = document.getElementById('shell-frame');
+    if (fr && fr.contentWindow) fr.contentWindow.postMessage(msg, '*');
+    const df = document.getElementById('dash-frame');
+    if (df && df.contentWindow) df.contentWindow.postMessage(msg, '*');
+  },
+
+  _updatePill(txt) {
+    document.getElementById('worker-label').textContent = txt;
+  }
+};
+
+WorkerV4.init();
+
+// ═══════════════════════════════════════════════════
+//  ROTEADOR DE MÓDULOS
+// ═══════════════════════════════════════════════════
+const MODULES = {
+  setup:     { file: 'setup.html',     label: 'Hangar de Configuração', status: 'CARREGANDO SETUP' },
+  gameplay:  { file: 'gameplay.html',  label: 'Motor ZYRO',             status: 'INICIANDO MUNDO'  },
+  dashboard: { file: 'dashboard.html', label: 'Estação de Comando',     status: 'ABRINDO BASE'     },
+};
+
+let currentModule = 'setup';
+
+function navigateTo(module, params = {}) {
+  if (!MODULES[module]) return;
+  const mod = MODULES[module];
+  currentModule = module;
+
+  // Inicia transição
+  const ov = document.getElementById('transition-overlay');
+  ov.classList.add('active');
+
+  // Anima barra
+  const bar = document.getElementById('tov-bar');
+  const stat = document.getElementById('tov-status-text');
+  const modLabel = document.getElementById('tov-module');
+  stat.textContent = mod.label;
+  modLabel.textContent = mod.status;
+
+  let progress = 0;
+  bar.style.width = '0%';
+
+  const steps = [
+    'COMPILANDO CHUNKS…',
+    'INICIALIZANDO MOTOR…',
+    'CARREGANDO ENTIDADES…',
+    'SINCRONIZANDO WORKER v4…',
+    'PRONTO.',
+  ];
+  let si = 0;
+  const interval = setInterval(() => {
+    progress += 4 + Math.random() * 8;
+    if (progress >= 100) progress = 100;
+    bar.style.width = progress + '%';
+    if (si < steps.length) modLabel.textContent = steps[si++];
+    if (progress >= 100) {
+      clearInterval(interval);
+      // Monta URL com params
+      let url = mod.file;
+      const p = new URLSearchParams(params);
+      if ([...p].length) url += '?' + p.toString();
+
+      const fw = document.getElementById('frame-wrap');
+      fw.classList.add('fading');
+
+      setTimeout(() => {
+        document.getElementById('shell-frame').src = url;
+        fw.classList.remove('fading');
+        setTimeout(() => ov.classList.remove('active'), 400);
+      }, 250);
+    }
+  }, 60);
+}
+
+// ═══════════════════════════════════════════════════
+//  BASE ENTRY — Transição de Câmera (o "inveja dos devs")
+// ═══════════════════════════════════════════════════
+function openBase(baseName = 'Base Labriolag') {
+  document.getElementById('map-vignette').classList.add('active');
+
+  const df = document.getElementById('dash-frame');
+  df.src = 'dashboard.html?base=' + encodeURIComponent(baseName);
+
+  const be = document.getElementById('base-entry');
+  be.classList.add('active');
+
+  showBanner(`🏪 CONEXÃO ESTABELECIDA · ${baseName.toUpperCase()}`);
+  WorkerV4._updatePill('Worker v4 · Base Mode');
+
+  // Pausa o gameplay se estiver ativo
+  const sf = document.getElementById('shell-frame');
+  if (sf && sf.contentWindow) {
+    sf.contentWindow.postMessage({ type: 'ZYRO_PAUSE_GAME' }, '*');
+  }
+}
+
+function closeBase() {
+  document.getElementById('map-vignette').classList.remove('active');
+  document.getElementById('base-entry').classList.remove('active');
+
+  // Retoma gameplay
+  const sf = document.getElementById('shell-frame');
+  if (sf && sf.contentWindow) {
+    sf.contentWindow.postMessage({ type: 'ZYRO_RESUME_GAME' }, '*');
+  }
+  WorkerV4._updatePill('Worker v4 · Online');
+}
+
+// ═══════════════════════════════════════════════════
+//  NOTIFICATION BANNER
+// ═══════════════════════════════════════════════════
+let bannerTimer;
+function showBanner(msg) {
+  const b = document.getElementById('global-banner');
+  b.textContent = msg;
+  b.style.display = 'block';
+  if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => { b.style.display = 'none'; }, 5500);
+}
+
+// ═══════════════════════════════════════════════════
+//  LISTENER — mensagens dos módulos filhos
+// ═══════════════════════════════════════════════════
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || !d.type) return;
+
+  switch (d.type) {
+    // Setup → Gameplay
+    case 'ZYRO_SETUP_COMPLETE':
+      WorkerV4.setIdentity(d.identity);
+      showBanner(`⬡ IDENTIDADE FORJADA · ${d.identity.name} · Hash ${WorkerV4.getHash()}`);
+      setTimeout(() => navigateTo('gameplay', { role: d.identity.role }), 800);
+      break;
+
+    // Gameplay → Base (Colisão com loja)
+    case 'ZYRO_ENTER_BASE':
+      openBase(d.baseName || 'Base Labriolag');
+      break;
+
+    // Dashboard → Fechar base
+    case 'ZYRO_CLOSE_BASE':
+      closeBase();
+      break;
+
+    // XP / Sats ganhos no gameplay
+    case 'ZYRO_EARN_XP':
+      WorkerV4.addXP(d.amount);
+      break;
+    case 'ZYRO_EARN_SATS':
+      WorkerV4.addSats(d.amount);
+      break;
+
+    // Missão relâmpago do Dashboard
+    case 'ZYRO_MISSION_SPAWN':
+      showBanner(`🎯 MISSÃO RELÂMPAGO · ${d.mission.name} · ${d.mission.time}`);
+      // Repassa para gameplay
+      const sf = document.getElementById('shell-frame');
+      if (sf && sf.contentWindow) sf.contentWindow.postMessage(d, '*');
+      break;
+
+    // Posição do player (para analytics futuro)
+    case 'ZYRO_POSITION_UPDATE':
+      WorkerV4.updatePosition(d.x, d.y);
+      break;
+
+    // Banner genérico
+    case 'ZYRO_BANNER':
+      showBanner(d.msg);
+      break;
+  }
+});
+
+// ═══════════════════════════════════════════════════
+//  EXPÕE API PARA IFRAMES FILHOS
+// ═══════════════════════════════════════════════════
+window.ZyroShell = {
+  navigateTo,
+  openBase,
+  closeBase,
+  showBanner,
+  worker: WorkerV4,
+};
+</script>
+</body>
+</html>
