@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ZyroLog — Estação de Comando</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Oxanium:wght@300;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:   #05070A; --deep: #090C14; --onyx: #0E1220;
+  --gold:  #D4AF37; --goldL:#F5C518;
+  --neon:  #00FFB2; --cyber:#00C8FF;
+  --pink:  #FF2D78; --orange:#FF7B00;
+  --xp:    #B36CFF; --sat: #F7931A; --ok: #39FF14;
+  --panel: rgba(9,12,20,0.97);
+  --glass: rgba(255,255,255,0.03);
+  --border:rgba(212,175,55,0.15);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--deep); font-family: 'Oxanium', sans-serif;
+  color: #ddd; -webkit-tap-highlight-color: transparent;
+}
+
+/* ── TABS ── */
+#dash-root { display: flex; flex-direction: column; height: 100%; }
+
+#tab-bar {
+  display: flex; border-bottom: 1px solid var(--border);
+  background: var(--panel); flex-shrink: 0;
+  padding: 0 4px;
+}
+.tab-btn {
+  flex: 1; padding: clamp(8px,1.8vh,13px) 4px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(5px,1.4vw,7px); color: #444;
+  background: transparent; border: none; cursor: pointer;
+  letter-spacing: .04em; text-align: center;
+  border-bottom: 2px solid transparent;
+  transition: all .2s; text-transform: uppercase;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.tab-btn .ti { font-size: clamp(14px,3.5vw,18px); }
+.tab-btn:hover { color: rgba(255,255,255,.5); }
+.tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+#tab-content { flex: 1; overflow-y: auto; overflow-x: hidden; }
+
+/* ── BASE HEADER ── */
+#base-header {
+  padding: clamp(10px,2vh,16px) clamp(12px,3vw,20px);
+  background: linear-gradient(135deg, rgba(212,175,55,.06), rgba(255,123,0,.03));
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.bh-icon { font-size: clamp(24px,6vw,36px); filter: drop-shadow(0 0 10px var(--gold)); }
+.bh-name {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(8px,2.2vw,12px);
+  color: var(--gold); letter-spacing: .06em; line-height: 1.5;
+}
+.bh-sub { font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.7vw,9px); color: #444; letter-spacing: .15em; }
+
+/* ── SCROLLBAR ── */
+#tab-content::-webkit-scrollbar { width: 3px; }
+#tab-content::-webkit-scrollbar-track { background: transparent; }
+#tab-content::-webkit-scrollbar-thumb { background: rgba(212,175,55,.2); border-radius: 2px; }
+
+/* ── TAB PANELS ── */
+.tab-panel { display: none; padding: clamp(12px,2.5vw,20px); }
+.tab-panel.active { display: block; }
+
+/* ── KPIs ── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(80px,20vw,140px), 1fr));
+  gap: clamp(6px,1.5vw,12px);
+  margin-bottom: clamp(12px,2.5vh,18px);
+}
+.kpi {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: clamp(8px,1.8vw,14px);
+}
+.kpi-lbl { font-family: 'Share Tech Mono', monospace; font-size: clamp(6px,1.3vw,8px); color: #444; letter-spacing: .15em; text-transform: uppercase; margin-bottom: 4px; }
+.kpi-val { font-size: clamp(20px,5vw,32px); font-weight: 800; color: var(--kc,var(--gold)); line-height: 1.1; }
+.kpi-sub { font-size: clamp(7px,1.4vw,9px); color: #333; margin-top: 2px; font-family: 'Share Tech Mono', monospace; }
+
+/* ── SECTION TITLE ── */
+.sec { font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.6vw,9px); color: #444; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+
+/* ── RADAR ── */
+.radar-box {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: clamp(10px,2vw,18px);
+  margin-bottom: clamp(12px,2.5vh,18px); text-align: center;
+}
+.radar-box svg { display: block; margin: 0 auto; }
+
+/* ── MISSÕES ── */
+.mission-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.mc {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: clamp(10px,2vw,14px);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.mc-top { display: flex; align-items: center; gap: 8px; }
+.mc-icon { font-size: clamp(18px,4.5vw,24px); }
+.mc-name { font-family: 'Press Start 2P', monospace; font-size: clamp(6px,1.5vw,8px); color: var(--gold); }
+.mc-desc { font-size: clamp(8px,1.9vw,10px); color: #555; line-height: 1.6; }
+.mc-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag {
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.5vw,9px);
+  padding: 3px 8px; border-radius: 4px;
+}
+.tag.gold { background: rgba(212,175,55,.08); border: 1px solid rgba(212,175,55,.2); color: var(--gold); }
+.tag.xp   { background: rgba(179,108,255,.08); border: 1px solid rgba(179,108,255,.2); color: var(--xp); }
+.tag.sat  { background: rgba(247,147,26,.08);  border: 1px solid rgba(247,147,26,.2);  color: var(--sat); }
+.tag.ok   { background: rgba(57,255,20,.08);   border: 1px solid rgba(57,255,20,.2);   color: var(--ok); }
+
+.mc-actions { display: flex; gap: 8px; margin-top: 2px; }
+.mc-btn {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(6px,1.4vw,8px);
+  padding: 7px 12px; border-radius: 6px; cursor: pointer; letter-spacing: .05em;
+  border: none; transition: all .15s;
+}
+.mc-btn.launch { color: var(--ink); background: var(--gold); }
+.mc-btn.launch:active { transform: scale(.95); }
+.mc-btn.dismiss { color: #555; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+
+/* ── SPAWN FORM ── */
+.spawn-form {
+  background: var(--panel); border: 1px solid rgba(0,255,178,.15);
+  border-radius: 12px; padding: clamp(12px,2.5vw,18px);
+  margin-bottom: 14px;
+}
+.sf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+@media(max-width:400px){ .sf-grid { grid-template-columns: 1fr; } }
+.sf-field { display: flex; flex-direction: column; gap: 4px; }
+.sf-field label { font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.5vw,9px); color: #444; letter-spacing: .12em; text-transform: uppercase; }
+.sf-field input, .sf-field select {
+  background: rgba(212,175,55,.04); border: 1px solid rgba(212,175,55,.15);
+  color: var(--gold); font-family: 'Share Tech Mono', monospace;
+  font-size: max(16px, clamp(10px,2.2vw,12px));
+  padding: 8px 12px; border-radius: 6px; outline: none; transition: border-color .2s;
+}
+.sf-field input:focus, .sf-field select:focus { border-color: var(--neon); }
+.sf-field input::placeholder { color: #1e1e1e; }
+.sf-field select option { background: var(--onyx); }
+.spawn-launch {
+  width: 100%; font-family: 'Press Start 2P', monospace; font-size: clamp(7px,1.8vw,10px);
+  color: var(--ink); background: linear-gradient(135deg, var(--gold), var(--orange));
+  border: none; padding: clamp(10px,2vh,14px); border-radius: 8px; cursor: pointer;
+  letter-spacing: .07em; box-shadow: 0 0 24px rgba(212,175,55,.2); transition: all .2s;
+}
+.spawn-launch:hover { box-shadow: 0 0 40px rgba(212,175,55,.4); transform: translateY(-1px); }
+.spawn-launch:active { transform: translateY(1px); }
+
+/* ── BÚSSOLA VETORES ── */
+.vgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(120px,28vw,190px),1fr));
+  gap: clamp(5px,1.3vw,10px);
+  margin-bottom: 12px;
+}
+.vc {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: clamp(8px,1.8vw,12px);
+}
+.vc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.vc-key { font-family: 'Share Tech Mono', monospace; font-weight: 700; color: var(--gold); font-size: clamp(10px,2.2vw,13px); }
+.vc-label { font-size: clamp(7px,1.4vw,9px); color: #444; text-transform: uppercase; letter-spacing: .1em; }
+.vc-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 5px; }
+.slg label { display: block; font-size: clamp(6px,1.2vw,8px); color: #333; margin-bottom: 3px; letter-spacing: .08em; }
+input[type=range] { -webkit-appearance: none; background: transparent; width: 100%; }
+input[type=range]::-webkit-slider-runnable-track { height: 3px; background: rgba(212,175,55,.15); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: var(--gold); cursor: pointer; margin-top: -4.5px; box-shadow: 0 0 7px var(--gold); }
+.vc-score { font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.4vw,9px); color: var(--neon); text-align: right; }
+
+/* ── RANKING ── */
+.rank-table { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.rt-h {
+  display: grid; grid-template-columns: 36px 1fr 70px 70px 60px;
+  padding: 8px 12px; background: rgba(255,255,255,.03);
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(6px,1.4vw,8px); color: #333;
+  letter-spacing: .15em; text-transform: uppercase; border-bottom: 1px solid var(--border);
+}
+.rt-r {
+  display: grid; grid-template-columns: 36px 1fr 70px 70px 60px;
+  padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.02);
+  font-size: clamp(8px,1.9vw,11px); align-items: center; transition: background .15s;
+}
+.rt-r:hover { background: rgba(255,255,255,.02); }
+.rt-pos { font-family: 'Press Start 2P', monospace; font-size: clamp(6px,1.4vw,8px); color: var(--gold); }
+.rt-pos.p1{color:#FFD700} .rt-pos.p2{color:#C0C0C0} .rt-pos.p3{color:#CD7F32}
+.rt-n { display: flex; align-items: center; gap: 6px; }
+.rt-xp { color: var(--xp); font-family: 'Share Tech Mono', monospace; }
+.rt-sat{ color: var(--sat);font-family: 'Share Tech Mono', monospace; }
+.rt-m  { color: var(--neon);font-family: 'Share Tech Mono', monospace; }
+@media(max-width:380px){
+  .rt-h,.rt-r { grid-template-columns: 30px 1fr 55px 55px; }
+  .rt-h > :last-child,.rt-r > :last-child { display: none; }
+}
+
+/* ── CLOSE BTN ── */
+#close-dash {
+  position: fixed; bottom: max(env(safe-area-inset-bottom),14px); right: 14px;
+  z-index: 900;
+  font-family: 'Press Start 2P', monospace; font-size: clamp(7px,1.7vw,9px);
+  color: var(--pink); background: var(--panel);
+  border: 1px solid var(--pink); border-radius: 8px;
+  padding: 10px 14px; cursor: pointer; letter-spacing: .06em;
+  box-shadow: 0 0 18px rgba(255,45,120,.15); transition: all .2s;
+}
+#close-dash:hover { background: rgba(255,45,120,.08); }
+
+/* ── TOAST ── */
+#dash-toast {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 999; background: var(--panel); border: 1px solid var(--neon); color: var(--neon);
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(8px,2vw,10px); letter-spacing: .1em;
+  padding: 6px 18px; border-radius: 20px; opacity: 0; transition: opacity .3s;
+  pointer-events: none; white-space: nowrap; max-width: 85vw; overflow: hidden; text-overflow: ellipsis;
+}
+#dash-toast.vis { opacity: 1; }
+#dash-toast.gold { border-color: var(--gold); color: var(--gold); }
+#dash-toast.sat  { border-color: var(--sat);  color: var(--sat); }
+#dash-toast.xp   { border-color: var(--xp);   color: var(--xp); }
+#dash-toast.ok   { border-color: var(--ok);   color: var(--ok); }
+</style>
+</head>
+<body>
+
+<div id="dash-root">
+
+  <!-- BASE HEADER -->
+  <div id="base-header">
+    <div class="bh-icon" id="bh-icon">🏪</div>
+    <div>
+      <div class="bh-name" id="bh-name">BASE LABRIOLAG</div>
+      <div class="bh-sub">ESTAÇÃO DE COMANDO · ONLINE</div>
+    </div>
+  </div>
+
+  <!-- TAB BAR -->
+  <div id="tab-bar">
+    <button class="tab-btn active" data-tab="ops" onclick="showTab(this)">
+      <span class="ti">⚡</span><span>Operações</span>
+    </button>
+    <button class="tab-btn" data-tab="spawn" onclick="showTab(this)">
+      <span class="ti">🎯</span><span>Missões</span>
+    </button>
+    <button class="tab-btn" data-tab="compass" onclick="showTab(this)">
+      <span class="ti">🧭</span><span>Bússola</span>
+    </button>
+    <button class="tab-btn" data-tab="rank" onclick="showTab(this)">
+      <span class="ti">🏆</span><span>Ranking</span>
+    </button>
+  </div>
+
+  <!-- TAB CONTENT -->
+  <div id="tab-content">
+
+    <!-- ══ TAB: OPERAÇÕES ══ -->
+    <div class="tab-panel active" id="tab-ops">
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-lbl">XP Guilda</div><div class="kpi-val" id="kv-xp" style="--kc:var(--xp)">0</div><div class="kpi-sub">acumulado</div></div>
+        <div class="kpi"><div class="kpi-lbl">Sats Dist.</div><div class="kpi-val" id="kv-sat" style="--kc:var(--sat)">0</div><div class="kpi-sub">bônus pagos</div></div>
+        <div class="kpi"><div class="kpi-lbl">Missões</div><div class="kpi-val" id="kv-mis" style="--kc:var(--pink)">0</div><div class="kpi-sub">ativas</div></div>
+        <div class="kpi"><div class="kpi-lbl">Vetor Dom.</div><div class="kpi-val" id="kv-dom" style="--kc:var(--gold);font-size:clamp(12px,3vw,18px);">—</div><div class="kpi-sub">bússola</div></div>
+      </div>
+
+      <div class="sec">Projeção Vetorial da Operação</div>
+      <div class="radar-box">
+        <svg id="ops-radar" viewBox="0 0 260 260" style="width:min(100%,230px);">
+          <circle cx="130" cy="130" r="117" fill="none" stroke="rgba(212,175,55,.07)" stroke-width="1"/>
+          <circle cx="130" cy="130" r="78"  fill="none" stroke="rgba(212,175,55,.07)" stroke-width="1"/>
+          <circle cx="130" cy="130" r="39"  fill="none" stroke="rgba(212,175,55,.07)" stroke-width="1"/>
+          <path id="ops-radar-path" fill="rgba(212,175,55,0.14)" stroke="var(--gold)" stroke-width="1.5"/>
+        </svg>
+      </div>
+
+      <div class="sec">Alertas Críticos</div>
+      <div id="alerts-list" style="margin-bottom:14px;"></div>
+    </div>
+
+    <!-- ══ TAB: MISSÕES ══ -->
+    <div class="tab-panel" id="tab-spawn">
+      <div class="sec">Lançar Missão Relâmpago</div>
+      <div class="spawn-form">
+        <div class="sf-grid">
+          <div class="sf-field">
+            <label>Nome da Missão</label>
+            <input type="text" id="sf-name" placeholder="Ex: RAID RELÂMPAGO" maxlength="28">
+          </div>
+          <div class="sf-field">
+            <label>Tipo</label>
+            <select id="sf-type">
+              <option value="delivery">Entrega</option>
+              <option value="raid">Raid de Bairro</option>
+              <option value="sprint">Sprint Challenge</option>
+              <option value="checkin">Check-in de Presença</option>
+              <option value="drop">Drop Especial</option>
+            </select>
+          </div>
+          <div class="sf-field">
+            <label>Recompensa XP</label>
+            <input type="number" id="sf-xp" placeholder="Ex: 100" min="0" max="500">
+          </div>
+          <div class="sf-field">
+            <label>Recompensa Sats</label>
+            <input type="number" id="sf-sat" placeholder="Ex: 150" min="0" max="1000">
+          </div>
+          <div class="sf-field">
+            <label>Tempo Limite</label>
+            <select id="sf-time">
+              <option>5min</option><option>10min</option><option selected>15min</option>
+              <option>20min</option><option>30min</option><option>único</option>
+            </select>
+          </div>
+          <div class="sf-field">
+            <label>Raio (km)</label>
+            <select id="sf-radius">
+              <option>1km</option><option selected>3km</option><option>5km</option><option>10km</option>
+            </select>
+          </div>
+        </div>
+        <button class="spawn-launch" onclick="spawnMission()">⚡ SPAWN MISSÃO RELÂMPAGO</button>
+      </div>
+
+      <div class="sec">Missões Ativas</div>
+      <div class="mission-list" id="active-missions"></div>
+
+      <div class="sec" style="margin-top:18px;">Pool de Missões Padrão</div>
+      <div class="mission-list" id="pool-missions"></div>
+    </div>
+
+    <!-- ══ TAB: BÚSSOLA ══ -->
+    <div class="tab-panel" id="tab-compass">
+      <div style="display:flex;gap:12px;flex-wrap:wrap-reverse;">
+        <!-- Vetores -->
+        <div style="flex:1;min-width:0;">
+          <input type="text" id="analysis-name"
+            placeholder="IDENTIFICADOR DA ANÁLISE"
+            style="width:100%;background:var(--panel);border:1px solid var(--border);
+                   color:var(--gold);font-family:'Share Tech Mono',monospace;
+                   font-size:max(16px,clamp(10px,2.2vw,12px));
+                   padding:9px 14px;border-radius:8px;outline:none;margin-bottom:10px;
+                   letter-spacing:.08em;">
+          <div class="vgrid" id="vgrid"></div>
+          <button onclick="saveAnalysis()"
+            style="width:100%;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.7vw,9px);
+                   color:var(--ink);background:var(--gold);border:none;
+                   padding:11px;border-radius:8px;cursor:pointer;letter-spacing:.06em;
+                   box-shadow:0 0 20px rgba(212,175,55,.2);transition:all .15s;margin-bottom:14px;">
+            💾 SALVAR ANÁLISE
+          </button>
+        </div>
+        <!-- Radar sticky -->
+        <div style="width:clamp(130px,28vw,200px);flex-shrink:0;">
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;position:sticky;top:0;">
+            <div style="font-family:'Share Tech Mono',monospace;font-size:clamp(7px,1.5vw,8px);color:#333;letter-spacing:.2em;text-transform:uppercase;margin-bottom:8px;">Vetorial</div>
+            <svg id="comp-radar" viewBox="0 0 220 220" style="width:100%;">
+              <circle cx="110" cy="110" r="99"  fill="none" stroke="rgba(212,175,55,.08)" stroke-width="1"/>
+              <circle cx="110" cy="110" r="66"  fill="none" stroke="rgba(212,175,55,.08)" stroke-width="1"/>
+              <circle cx="110" cy="110" r="33"  fill="none" stroke="rgba(212,175,55,.08)" stroke-width="1"/>
+              <path id="comp-radar-path" fill="rgba(212,175,55,0.17)" stroke="var(--gold)" stroke-width="1.8"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TAB: RANKING ══ -->
+    <div class="tab-panel" id="tab-rank">
+      <div class="sec">Ranking da Guilda ZyroLog</div>
+      <div class="rank-table">
+        <div class="rt-h"><span>#</span><span>Operador</span><span>XP</span><span>Sats</span><span>Missões</span></div>
+        <div id="rank-body"></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-content -->
+</div><!-- /dash-root -->
+
+<!-- FECHAR DASHBOARD -->
+<button id="close-dash" onclick="closeDash()">✕ SAIR DA BASE</button>
+
+<!-- Toast -->
+<div id="dash-toast"></div>
+
+<script>
+// ════════════════════════════════
+//  INIT: identidade + base
+// ════════════════════════════════
+const params = new URLSearchParams(location.search);
+const baseName = params.get('base') || 'Base Labriolag';
+const identity = JSON.parse(localStorage.getItem('zyro_identity') || 'null');
+
+document.getElementById('bh-name').textContent = baseName.toUpperCase();
+// Ícone da base
+const baseIcons = { 'Moraes Grill':'🍖', 'Posto Neon':'⛽', 'Parque Central':'🌳' };
+document.getElementById('bh-icon').textContent = baseIcons[baseName] || '🏪';
+
+// ════════════════════════════════
+//  BÚSSOLA — 16 VETORES
+// ════════════════════════════════
+const DIRS = [
+  {k:'N',  l:'Estrutura'  },{k:'NNE',l:'Técnica'    },
+  {k:'NE', l:'Estratégia' },{k:'ENE',l:'Psicologia' },
+  {k:'L',  l:'Percepção'  },{k:'ESE',l:'Engajamento'},
+  {k:'SE', l:'Mercado'    },{k:'SSE',l:'Métricas'   },
+  {k:'S',  l:'Dados Reais'},{k:'SSO',l:'Limitações' },
+  {k:'SO', l:'Risco'      },{k:'OSO',l:'Competição' },
+  {k:'O',  l:'Impacto'    },{k:'ONO',l:'Inovação'   },
+  {k:'NO', l:'Visão'      },{k:'NNO',l:'Identidade' },
+];
+let cState = {};
+DIRS.forEach(d => cState[d.k] = { w:5, s:5 });
+
+function buildCompass() {
+  const grid = document.getElementById('vgrid');
+  if(grid.children.length) return;
+  DIRS.forEach(d => {
+    const c = document.createElement('div'); c.className='vc';
+    c.innerHTML=`
+      <div class="vc-head"><span class="vc-key">${d.k}</span><span class="vc-label">${d.l}</span></div>
+      <div class="vc-sliders">
+        <div class="slg"><label>Peso: <span id="cw-${d.k}">5</span></label><input type="range" min="0" max="10" value="5" oninput="cUp('${d.k}','w',this.value)"></div>
+        <div class="slg"><label>Nota: <span id="cs-${d.k}">5</span></label><input type="range" min="0" max="10" value="5" oninput="cUp('${d.k}','s',this.value)"></div>
+      </div>
+      <div class="vc-score" id="cv-${d.k}">Score: 25</div>`;
+    grid.appendChild(c);
+  });
+  drawRadars();
+}
+buildCompass();
+
+function cUp(k,f,v){
+  cState[k][f]=parseInt(v);
+  document.getElementById(`c${f}-${k}`).textContent=v;
+  document.getElementById(`cv-${k}`).textContent=`Score: ${cState[k].w*cState[k].s}`;
+  drawRadars(); updateOpsKPIs();
+}
+
+function drawRadars(){
+  ['comp-radar-path','ops-radar-path'].forEach((id,i) => {
+    const path=document.getElementById(id); if(!path) return;
+    const cx=i?130:110, cy=i?130:110, maxR=i?117:99, n=DIRS.length;
+    const pts=DIRS.map((d,idx)=>{
+      const ang=(idx*(360/n)-90)*Math.PI/180;
+      const r=((cState[d.k].s*cState[d.k].w)/100)*maxR;
+      return`${cx+r*Math.cos(ang)},${cy+r*Math.sin(ang)}`;
+    });
+    path.setAttribute('d',`M ${pts.join(' L ')} Z`);
+  });
+}
+
+function saveAnalysis(){
+  const name=document.getElementById('analysis-name').value||'ANÁLISE_SEM_NOME';
+  const hist=JSON.parse(localStorage.getItem('zyro_analyses')||'[]');
+  hist.push({name,date:new Date().toLocaleDateString(),state:{...cState}});
+  localStorage.setItem('zyro_analyses',JSON.stringify(hist));
+  dToast(`"${name}" arquivada na Labriolag Holding`,'gold');
+  notifyShell({type:'ZYRO_BANNER',msg:`⬡ BÚSSOLA · "${name}" arquivada`});
+}
+
+// ════════════════════════════════
+//  MISSÕES
+// ════════════════════════════════
+const POOL = [
+  {icon:'⚡',name:'RAID RELÂMPAGO',  desc:'Entregue 3 pacotes em menos de 15min.',      xp:120,sat:200,time:'15min',type:'delivery'},
+  {icon:'🎯',name:'SNIPER DE ROTA',  desc:'Percorra 5 POIs em sequência sem parar.',     xp:80, sat:150,time:'10min',type:'sprint'  },
+  {icon:'🏆',name:'TORNEIO DO BAIRRO',desc:'Check-in em 4 pontos turísticos.',           xp:200,sat:350,time:'30min',type:'raid'    },
+  {icon:'🔥',name:'SPRINT TOTAL',    desc:'Alcance velocidade máxima por 60s.',          xp:60, sat:100,time:'5min', type:'sprint'  },
+  {icon:'💎',name:'DROP ESPECIAL',   desc:'Colete o item raro no Estádio Neon.',         xp:300,sat:500,time:'único',type:'drop'    },
+  {icon:'🛡️',name:'PATRULHA DA GUILDA',desc:'Proteja o HUB Central durante 20min.',     xp:150,sat:280,time:'20min',type:'raid'    },
+];
+let activeMissions = [...POOL.slice(0,2)];
+let totalMissions = 0;
+
+function renderMissions(){
+  const al=document.getElementById('active-missions');
+  if(!al) return;
+  al.innerHTML = activeMissions.length
+    ? activeMissions.map((m,i)=>`
+        <div class="mc">
+          <div class="mc-top"><span class="mc-icon">${m.icon}</span><span class="mc-name">${m.name}</span></div>
+          <div class="mc-desc">${m.desc}</div>
+          <div class="mc-tags">
+            <span class="tag xp">+${m.xp} XP</span>
+            <span class="tag sat">+${m.sat} Sats</span>
+            <span class="tag gold">⏱ ${m.time}</span>
+          </div>
+          <div class="mc-actions">
+            <button class="mc-btn launch" onclick="completeMission(${i})">✓ COMPLETAR</button>
+            <button class="mc-btn dismiss" onclick="dismissMission(${i})">✕</button>
+          </div>
+        </div>`).join('')
+    : '<div style="color:#333;font-family:Share Tech Mono,monospace;font-size:10px;padding:12px;">Sem missões ativas. Lance uma nova abaixo.</div>';
+
+  const pl=document.getElementById('pool-missions');
+  if(pl) pl.innerHTML=POOL.map((m,i)=>`
+    <div class="mc">
+      <div class="mc-top"><span class="mc-icon">${m.icon}</span><span class="mc-name">${m.name}</span></div>
+      <div class="mc-desc">${m.desc}</div>
+      <div class="mc-tags">
+        <span class="tag xp">+${m.xp} XP</span><span class="tag sat">+${m.sat} Sats</span>
+        <span class="tag gold">⏱ ${m.time}</span>
+      </div>
+      <div class="mc-actions">
+        <button class="mc-btn launch" onclick="spawnFromPool(${i})">▶ SPAWNAR</button>
+      </div>
+    </div>`).join('');
+}
+renderMissions();
+
+function spawnMission(){
+  const name = document.getElementById('sf-name').value.trim() || 'MISSÃO CUSTOM';
+  const xp   = parseInt(document.getElementById('sf-xp').value)  || 100;
+  const sat  = parseInt(document.getElementById('sf-sat').value) || 150;
+  const time = document.getElementById('sf-time').value;
+  const type = document.getElementById('sf-type').value;
+  const typeIcons = {delivery:'📦',raid:'⚔️',sprint:'🏃',checkin:'📍',drop:'💎'};
+  const m = { icon: typeIcons[type]||'⚡', name: name.toUpperCase(), desc:`Missão custom · Raio ${document.getElementById('sf-radius').value}`, xp, sat, time, type };
+  activeMissions.push(m); totalMissions++;
+  renderMissions(); updateOpsKPIs();
+  dToast(`Missão "${name}" spawned!`,'ok');
+  notifyShell({type:'ZYRO_MISSION_SPAWN', mission:m});
+  // Limpa form
+  document.getElementById('sf-name').value='';
+  document.getElementById('sf-xp').value='';
+  document.getElementById('sf-sat').value='';
+}
+
+function spawnFromPool(i){
+  const m={...POOL[i]};
+  activeMissions.push(m); totalMissions++;
+  renderMissions(); updateOpsKPIs();
+  dToast(`${m.icon} ${m.name} ativada`,'ok');
+  notifyShell({type:'ZYRO_MISSION_SPAWN', mission:m});
+}
+
+function completeMission(i){
+  const m=activeMissions[i];
+  activeMissions.splice(i,1); totalMissions++;
+  updateOpsKPIs(); renderMissions();
+  dToast(`🏆 +${m.xp}XP +${m.sat}Sats`,'xp');
+  notifyShell({type:'ZYRO_EARN_XP',amount:m.xp});
+  notifyShell({type:'ZYRO_EARN_SATS',amount:m.sat});
+}
+
+function dismissMission(i){
+  activeMissions.splice(i,1);
+  renderMissions();
+}
+
+// ════════════════════════════════
+//  KPIs + ALERTAS
+// ════════════════════════════════
+const GUILD = [
+  {name:'RODRIGO',avatar:'🏍️',xp:1240,sats:890,missions:14},
+  {name:'ANA',    avatar:'🛍️',xp:760, sats:340,missions:8 },
+  {name:'JULIA',  avatar:'🏍️',xp:1520,sats:1200,missions:19},
+  {name:'MARCOS', avatar:'🧑‍💼',xp:2100,sats:1800,missions:27},
+  {name:'CARLOS', avatar:'📸',xp:980, sats:510,missions:11},
+  {name:'BIANCA', avatar:'🛍️',xp:430, sats:180,missions:5 },
+];
+
+let liveXP=0, liveSats=0;
+
+function updateOpsKPIs(){
+  const gXP   = liveXP   + GUILD.reduce((s,m)=>s+m.xp,0);
+  const gSats = liveSats + GUILD.reduce((s,m)=>s+m.sats,0);
+  document.getElementById('kv-xp').textContent  = gXP;
+  document.getElementById('kv-sat').textContent = gSats;
+  document.getElementById('kv-mis').textContent = activeMissions.length;
+
+  // Vetor dominante
+  let dom={k:'—',v:-1};
+  DIRS.forEach(d=>{ const v=cState[d.k].w*cState[d.k].s; if(v>dom.v){dom={k:`${d.k} (${d.l})`,v};} });
+  document.getElementById('kv-dom').textContent=dom.k;
+
+  // Alertas
+  const alerts=[];
+  DIRS.forEach(d=>{ if(cState[d.k].s<4&&cState[d.k].w>7) alerts.push(d.l); });
+  const al=document.getElementById('alerts-list');
+  if(al) al.innerHTML = alerts.length
+    ? alerts.map(a=>`<div style="padding:10px 12px;background:rgba(255,59,48,.06);border-left:2px solid #FF3B30;border-radius:4px;font-size:clamp(8px,1.9vw,10px);color:#FF6B6B;margin-bottom:6px;font-family:'Share Tech Mono',monospace;letter-spacing:.08em;">⚠️ CRÍTICO: ${a} — peso alto, performance baixa</div>`).join('')
+    : '<div style="color:#222;font-family:Share Tech Mono,monospace;font-size:9px;padding:8px;">Sistema estável. Sem alertas.</div>';
+
+  buildRanking();
+}
+updateOpsKPIs();
+
+// ════════════════════════════════
+//  RANKING
+// ════════════════════════════════
+function buildRanking(){
+  const rb=document.getElementById('rank-body');
+  if(!rb) return;
+  const id=identity||{name:'VOCÊ',avatar:'🧑‍💼',xp:liveXP,sats:liveSats,missions:totalMissions};
+  const all=[
+    {name:id.name,avatar:id.avatar||'🧑‍💼',xp:liveXP,sats:liveSats,missions:totalMissions},
+    ...GUILD
+  ].sort((a,b)=>b.xp-a.xp);
+  const med=['p1','p2','p3'];
+  rb.innerHTML=all.map((p,i)=>`
+    <div class="rt-r">
+      <span class="rt-pos ${med[i]||''}">${i+1}</span>
+      <div class="rt-n"><span>${p.avatar}</span><span>${p.name}</span></div>
+      <span class="rt-xp">${p.xp}</span>
+      <span class="rt-sat">${p.sats}</span>
+      <span class="rt-m">${p.missions}</span>
+    </div>`).join('');
+}
+buildRanking();
+
+// ════════════════════════════════
+//  TABS
+// ════════════════════════════════
+function showTab(el){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+el.dataset.tab).classList.add('active');
+}
+
+// ════════════════════════════════
+//  FECHAR
+// ════════════════════════════════
+function closeDash(){
+  notifyShell({type:'ZYRO_CLOSE_BASE'});
+  // Standalone
+  if(!isInShell()) window.history.back();
+}
+
+// ════════════════════════════════
+//  COMUNICAÇÃO
+// ════════════════════════════════
+function isInShell(){ return window.parent&&window.parent!==window; }
+function notifyShell(msg){
+  if(isInShell()) window.parent.postMessage(msg,'*');
+}
+
+window.addEventListener('message',e=>{
+  const d=e.data; if(!d||!d.type) return;
+  if(d.type==='WORKER_XP_UPDATE')   { liveXP=d.xp;   updateOpsKPIs(); }
+  if(d.type==='WORKER_SATS_UPDATE') { liveSats=d.sats;updateOpsKPIs(); }
+});
+
+// ════════════════════════════════
+//  TOAST
+// ════════════════════════════════
+let toastT;
+function dToast(msg,type=''){
+  const t=document.getElementById('dash-toast');
+  t.textContent=msg; t.className=`vis ${type}`;
+  clearTimeout(toastT); toastT=setTimeout(()=>t.className='',3200);
+}
+</script>
+</body>
+  </html>
