@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ZyroLog — Setup</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Oxanium:wght@300;500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:   #05070A; --deep: #090C14; --onyx: #0E1220;
+  --gold:  #D4AF37; --goldL:#F5C518;
+  --neon:  #00FFB2; --cyber:#00C8FF;
+  --pink:  #FF2D78; --orange:#FF7B00;
+  --panel: rgba(9,12,20,0.97);
+  --border:rgba(212,175,55,0.15);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100dvh; overflow-x: hidden; overflow-y: auto;
+  background: var(--ink); font-family: 'Oxanium', sans-serif;
+  color: #ddd; -webkit-tap-highlight-color: transparent;
+}
+
+/* ── BG ── */
+.bg-grid {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(212,175,55,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212,175,55,.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  animation: grid-shift 30s linear infinite;
+}
+@keyframes grid-shift { from{background-position:0 0} to{background-position:44px 44px} }
+
+.bg-glow {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 120% 70% at 50% 110%, rgba(50,10,80,.6) 0%, transparent 55%);
+}
+
+/* ── LAYOUT ── */
+.wrap {
+  position: relative; z-index: 1;
+  min-height: 100dvh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: clamp(20px, 4vh, 48px) 16px;
+  gap: clamp(16px, 3vh, 28px);
+}
+
+/* ── LOGO ── */
+.logo h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(13px, 4.5vw, 26px);
+  color: var(--gold);
+  text-shadow: 0 0 30px rgba(212,175,55,.5), 0 0 80px rgba(212,175,55,.15);
+  letter-spacing: .05em; line-height: 1.6; text-align: center;
+}
+.logo p {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(7px, 1.9vw, 10px);
+  color: rgba(0,255,178,.6); letter-spacing: .28em;
+  text-transform: uppercase; text-align: center; margin-top: 8px;
+}
+
+/* ── STEP TRACKER ── */
+.steps {
+  display: flex; align-items: center; gap: 8px;
+}
+.step-dot {
+  width: clamp(8px,2vw,11px); height: clamp(8px,2vw,11px);
+  border-radius: 50%; border: 1.5px solid rgba(212,175,55,.3);
+  background: transparent; transition: all .3s;
+}
+.step-dot.done { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.step-dot.active { border-color: var(--neon); box-shadow: 0 0 10px var(--neon); background: rgba(0,255,178,.2); animation: step-pulse 1.5s ease infinite; }
+@keyframes step-pulse { 0%,100%{box-shadow:0 0 8px var(--neon)}50%{box-shadow:0 0 18px var(--neon)} }
+.step-line { width: clamp(20px,6vw,40px); height: 1.5px; background: rgba(212,175,55,.15); }
+.step-label {
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.6vw,9px);
+  color: rgba(255,255,255,.3); letter-spacing: .15em; text-transform: uppercase;
+  text-align: center; margin-top: 4px;
+}
+
+/* ── CARD DE ETAPA ── */
+.step-card {
+  width: 100%; max-width: 820px;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; padding: clamp(16px,3vw,32px);
+  display: none;
+  animation: card-in .4s cubic-bezier(.34,1.26,.64,1) forwards;
+}
+.step-card.active { display: block; }
+@keyframes card-in { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+.card-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(8px, 2.2vw, 12px);
+  color: var(--gold); letter-spacing: .08em; margin-bottom: clamp(14px,2.5vh,22px);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-title .ct-icon { font-size: clamp(16px,4vw,22px); }
+
+/* ── ROLE CARDS ── */
+.role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(120px,28vw,230px), 1fr));
+  gap: clamp(10px, 2vw, 18px);
+}
+.role-card {
+  background: rgba(255,255,255,.02); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: clamp(14px,2.5vw,24px);
+  cursor: pointer; transition: all .25s cubic-bezier(.34,1.4,.64,1);
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  position: relative; overflow: hidden;
+}
+.role-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 0%, var(--rc,#D4AF37) 0%, transparent 65%);
+  opacity: 0; transition: opacity .3s;
+}
+.role-card:hover { transform: translateY(-6px); border-color: var(--rc,#D4AF37); box-shadow: 0 0 28px color-mix(in srgb, var(--rc,#D4AF37) 20%, transparent); }
+.role-card:hover::before { opacity: .08; }
+.role-card.sel { border-color: var(--rc,#D4AF37); box-shadow: 0 0 24px color-mix(in srgb, var(--rc,#D4AF37) 25%, transparent); }
+.role-card.sel::before { opacity: .1; }
+
+.role-card .check-badge {
+  display: none; position: absolute; top: 8px; right: 8px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--rc,#D4AF37); font-size: 9px;
+  align-items: center; justify-content: center; color: var(--ink);
+}
+.role-card.sel .check-badge { display: flex; }
+
+.rc-icon { font-size: clamp(32px,8vw,52px); line-height: 1; filter: drop-shadow(0 0 8px var(--rc,#D4AF37)); transition: transform .3s; }
+.role-card:hover .rc-icon { transform: scale(1.12) rotate(-4deg); }
+.rc-name { font-family: 'Press Start 2P', monospace; font-size: clamp(6px,1.5vw,9px); color: #fff; text-align: center; line-height: 1.6; }
+.rc-sub { font-size: clamp(8px,1.8vw,10px); color: var(--rc,#D4AF37); text-transform: uppercase; letter-spacing: .18em; text-align: center; }
+.rc-perks { width: 100%; border-top: 1px solid rgba(255,255,255,.06); padding-top: 8px; margin-top: 4px; }
+.rc-perks li { list-style: none; font-size: clamp(7px,1.5vw,9px); color: rgba(255,255,255,.4); line-height: 2; display: flex; align-items: center; gap: 5px; }
+.rc-perks li::before { content: '◈'; color: var(--rc,#D4AF37); font-size: 7px; }
+
+/* ── CAMPOS DE IDENTIDADE ── */
+.id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px,2vw,14px); }
+@media(max-width:480px) { .id-grid { grid-template-columns: 1fr; } }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-family: 'Share Tech Mono', monospace; font-size: clamp(7px,1.6vw,9px); color: #444; letter-spacing: .15em; text-transform: uppercase; }
+.field input, .field select {
+  background: rgba(212,175,55,.04); border: 1px solid rgba(212,175,55,.15);
+  color: var(--gold); font-family: 'Share Tech Mono', monospace;
+  font-size: max(16px, clamp(11px,2.5vw,13px));
+  padding: 10px 14px; border-radius: 8px; outline: none;
+  transition: border-color .2s; width: 100%;
+}
+.field input:focus, .field select:focus { border-color: var(--neon); }
+.field input::placeholder { color: #222; }
+.field select option { background: var(--onyx); }
+
+/* ── HASH PREVIEW ── */
+.hash-preview {
+  background: rgba(0,255,178,.03); border: 1px solid rgba(0,255,178,.12);
+  border-radius: 8px; padding: 12px 16px; margin-top: 12px;
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(9px,2vw,11px);
+  color: rgba(0,255,178,.6); letter-spacing: .08em; line-height: 1.8;
+}
+.hash-preview .hash-val { color: var(--neon); font-size: clamp(10px,2.2vw,13px); }
+
+/* ── AVATAR PICKER ── */
+.avatar-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.ava-btn {
+  width: clamp(42px,10vw,56px); height: clamp(42px,10vw,56px);
+  border-radius: 10px; font-size: clamp(20px,5vw,28px);
+  background: rgba(255,255,255,.03); border: 1.5px solid rgba(255,255,255,.08);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .2s; -webkit-user-select: none;
+}
+.ava-btn:hover { transform: scale(1.15); border-color: var(--gold); }
+.ava-btn.sel { border-color: var(--gold); background: rgba(212,175,55,.1); box-shadow: 0 0 12px rgba(212,175,55,.3); }
+
+/* ── BOTÕES ── */
+.btn-row { display: flex; gap: 10px; margin-top: clamp(14px,2.5vh,22px); }
+.btn-next {
+  flex: 1; font-family: 'Press Start 2P', monospace; font-size: clamp(7px,1.8vw,10px);
+  color: var(--ink); background: var(--gold); border: none;
+  padding: clamp(10px,2vh,15px); border-radius: 8px; cursor: pointer;
+  letter-spacing: .07em;
+  box-shadow: 0 0 24px rgba(212,175,55,.25), 0 3px 0 rgba(0,0,0,.4);
+  transition: all .15s;
+}
+.btn-next:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.btn-next:disabled { opacity: .35; cursor: not-allowed; }
+.btn-back-step {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(7px,1.8vw,10px);
+  color: rgba(255,255,255,.3); background: transparent; border: 1px solid rgba(255,255,255,.1);
+  padding: clamp(10px,2vh,15px) 18px; border-radius: 8px; cursor: pointer; transition: all .2s;
+}
+.btn-back-step:hover { color: var(--pink); border-color: var(--pink); }
+
+/* ── CONFIRM SCREEN ── */
+.confirm-card {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+}
+.confirm-ava { font-size: clamp(48px,12vw,72px); filter: drop-shadow(0 0 20px var(--gold)); animation: float-ava 3s ease-in-out infinite; }
+@keyframes float-ava { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.confirm-name { font-family: 'Press Start 2P', monospace; font-size: clamp(10px,3vw,16px); color: #fff; }
+.confirm-role { font-size: clamp(9px,2.2vw,12px); color: var(--gold); letter-spacing: .2em; text-transform: uppercase; }
+.confirm-hash {
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(8px,2vw,11px);
+  color: var(--neon); letter-spacing: .1em;
+  background: rgba(0,255,178,.04); border: 1px solid rgba(0,255,178,.12);
+  border-radius: 8px; padding: 10px 16px; width: 100%; text-align: center;
+}
+.launch-btn {
+  width: 100%; font-family: 'Press Start 2P', monospace; font-size: clamp(9px,2.5vw,13px);
+  color: var(--ink); background: linear-gradient(135deg, var(--gold), var(--orange));
+  border: none; padding: clamp(12px,2.5vh,18px); border-radius: 10px; cursor: pointer;
+  letter-spacing: .08em; box-shadow: 0 0 40px rgba(212,175,55,.3); transition: all .2s; margin-top: 6px;
+}
+.launch-btn:hover { box-shadow: 0 0 60px rgba(212,175,55,.45); transform: translateY(-2px); }
+.launch-btn:active { transform: translateY(1px); }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<div class="wrap">
+
+  <!-- LOGO -->
+  <div class="logo">
+    <h1>ZYRO<span style="color:var(--neon)">LOG</span><br>MMO</h1>
+    <p>hangar de configuração · forje sua identidade</p>
+  </div>
+
+  <!-- STEPS -->
+  <div>
+    <div class="steps">
+      <div class="step-dot active" id="sd0"></div>
+      <div class="step-line"></div>
+      <div class="step-dot" id="sd1"></div>
+      <div class="step-line"></div>
+      <div class="step-dot" id="sd2"></div>
+      <div class="step-line"></div>
+      <div class="step-dot" id="sd3"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:6px;justify-content:center;">
+      <div class="step-label" style="width:11px">Papel</div>
+      <div class="step-label" style="width:40px"></div>
+      <div class="step-label" style="width:44px">Identidade</div>
+      <div class="step-label" style="width:40px"></div>
+      <div class="step-label" style="width:34px">Avatar</div>
+      <div class="step-label" style="width:40px"></div>
+      <div class="step-label" style="width:40px">Confirmar</div>
+    </div>
+  </div>
+
+  <!-- STEP 0 — Papel -->
+  <div class="step-card active" id="step-0">
+    <div class="card-title"><span class="ct-icon">⚔️</span>ESCOLHA SEU PAPEL NA HOLDING</div>
+    <div class="role-grid">
+      <div class="role-card" data-role="dm" style="--rc:#D4AF37" onclick="pickRole(this)">
+        <div class="check-badge">✓</div>
+        <div class="rc-icon">🧑‍💼</div>
+        <div class="rc-name">COMERCIANTE</div>
+        <div class="rc-sub">Dungeon Master</div>
+        <ul class="rc-perks">
+          <li>Spawna missões relâmpago</li>
+          <li>Radar tático completo</li>
+          <li>Bússola de 16 vetores</li>
+          <li>Financia raids de bairro</li>
+        </ul>
+      </div>
+      <div class="role-card" data-role="mb" style="--rc:#00FFB2" onclick="pickRole(this)">
+        <div class="check-badge">✓</div>
+        <div class="rc-icon">🏍️</div>
+        <div class="rc-name">MOTOBOY</div>
+        <div class="rc-sub">Player de Campo</div>
+        <ul class="rc-perks">
+          <li>Missões em tempo real</li>
+          <li>XP por entrega confirmada</li>
+          <li>Sats de bônus por sprint</li>
+          <li>Check-in com entropia GPS</li>
+        </ul>
+      </div>
+      <div class="role-card" data-role="jx" style="--rc:#B36CFF" onclick="pickRole(this)">
+        <div class="check-badge">✓</div>
+        <div class="rc-icon">🛹</div>
+        <div class="rc-name">JOVEM<br>EXPLORADOR</div>
+        <div class="rc-sub">Scout / Descobridor</div>
+        <ul class="rc-perks">
+          <li>Coleta drops de bairro</li>
+          <li>Participa de raids sk8/bike</li>
+          <li>Prova de presença = Sats</li>
+          <li>Ranqueado por território</li>
+        </ul>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-next" id="btn0" disabled onclick="nextStep()">PRÓXIMO ▶</button>
+    </div>
+  </div>
+
+  <!-- STEP 1 — Identidade -->
+  <div class="step-card" id="step-1">
+    <div class="card-title"><span class="ct-icon">🪪</span>FORJE SUA IDENTIDADE</div>
+    <div class="id-grid">
+      <div class="field">
+        <label>Nome de Operação</label>
+        <input type="text" id="f-name" placeholder="Ex: RODRIGO SPEED" maxlength="24" oninput="buildHash()">
+      </div>
+      <div class="field">
+        <label>Nome da Base / Empresa</label>
+        <input type="text" id="f-base" placeholder="Ex: Moraes Grill" maxlength="32" oninput="buildHash()">
+      </div>
+      <div class="field">
+        <label>Zona de Operação</label>
+        <select id="f-zone" onchange="buildHash()">
+          <option value="">— Selecionar —</option>
+          <option>Alphaville</option>
+          <option>Barueri</option>
+          <option>Pirapora</option>
+          <option>Santana de Parnaíba</option>
+          <option>Cotia</option>
+          <option>Centro SP</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Categoria</label>
+        <select id="f-cat" onchange="buildHash()">
+          <option value="">— Selecionar —</option>
+          <option>Alimentação</option>
+          <option>Farmácia</option>
+          <option>Tech / Eletrônicos</option>
+          <option>Moda / Vestuário</option>
+          <option>Entregas Rápidas</option>
+          <option>Explorador Urbano</option>
+        </select>
+      </div>
+    </div>
+    <div class="hash-preview" id="hash-preview">
+      <span style="color:#333">Preencha os campos para gerar o Hash de Identidade</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn-back-step" onclick="prevStep()">◀</button>
+      <button class="btn-next" id="btn1" disabled onclick="nextStep()">PRÓXIMO ▶</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 — Avatar -->
+  <div class="step-card" id="step-2">
+    <div class="card-title"><span class="ct-icon">🎭</span>ESCOLHA SEU AVATAR</div>
+    <div class="avatar-grid" id="ava-grid"></div>
+    <div class="btn-row">
+      <button class="btn-back-step" onclick="prevStep()">◀</button>
+      <button class="btn-next" id="btn2" disabled onclick="nextStep()">PRÓXIMO ▶</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 — Confirmação -->
+  <div class="step-card" id="step-3">
+    <div class="card-title"><span class="ct-icon">🚀</span>PRONTO PARA O CAMPO</div>
+    <div class="confirm-card">
+      <div class="confirm-ava" id="conf-ava">🧑‍💼</div>
+      <div class="confirm-name" id="conf-name">—</div>
+      <div class="confirm-role" id="conf-role">—</div>
+      <div class="confirm-hash" id="conf-hash">HASH: ——————</div>
+      <div style="font-size:clamp(9px,2vw,11px);color:#444;letter-spacing:.1em;font-family:'Share Tech Mono',monospace;line-height:1.8;" id="conf-details"></div>
+      <button class="launch-btn" onclick="launch()">▶ ENTRAR NO MUNDO</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const ROLES_DATA = {
+  dm: { label:'Comerciante', sub:'Dungeon Master', color:'#D4AF37' },
+  mb: { label:'Motoboy',     sub:'Player de Campo',color:'#00FFB2' },
+  jx: { label:'Jovem Explorador', sub:'Scout',     color:'#B36CFF' },
+};
+
+const AVATARS = {
+  dm: ['🧑‍💼','👨‍💼','👩‍💼','🏪','🧑‍🍳','🧑‍🔬','👨‍🔧','🧑‍💻'],
+  mb: ['🏍️','🛵','🚴','🛺','👨‍✈️','🧑‍🚀','🦺','⚡'],
+  jx: ['🛹','🚵','🛴','🧗','🏄','🤸','🎮','🎯'],
+};
+
+let state = { step: 0, role: null, name: '', base: '', zone: '', cat: '', avatar: '' };
+
+// ── Steps ──
+function nextStep() {
+  state.step++;
+  renderStep();
+}
+function prevStep() {
+  state.step = Math.max(0, state.step - 1);
+  renderStep();
+}
+
+function renderStep() {
+  document.querySelectorAll('.step-card').forEach((c, i) => c.classList.toggle('active', i === state.step));
+  document.querySelectorAll('.step-dot').forEach((d, i) => {
+    d.classList.toggle('done', i < state.step);
+    d.classList.toggle('active', i === state.step);
+  });
+  if (state.step === 2) buildAvaGrid();
+  if (state.step === 3) buildConfirm();
+}
+
+// ── Role ──
+function pickRole(el) {
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel');
+  state.role = el.dataset.role;
+  document.getElementById('btn0').disabled = false;
+}
+
+// ── Identity ──
+function buildHash() {
+  state.name = document.getElementById('f-name').value.trim();
+  state.base = document.getElementById('f-base').value.trim();
+  state.zone = document.getElementById('f-zone').value;
+  state.cat  = document.getElementById('f-cat').value;
+
+  const ok = state.name && state.zone;
+  document.getElementById('btn1').disabled = !ok;
+
+  if (!state.name) {
+    document.getElementById('hash-preview').innerHTML = '<span style="color:#333">Preencha os campos para gerar o Hash de Identidade</span>';
+    return;
+  }
+  const hash = simpleHash(state.name + state.zone + state.base + Date.now().toString().slice(-6));
+  document.getElementById('hash-preview').innerHTML = `
+    IDENTIDADE: <span class="hash-val">${state.name.toUpperCase()}</span><br>
+    ZONA: <span class="hash-val">${state.zone || '—'}</span> · BASE: <span class="hash-val">${state.base || '—'}</span><br>
+    HASH DE IDENTIDADE: <span class="hash-val">${hash}</span>
+  `;
+  state.hash = hash;
+}
+
+// ── Avatar ──
+function buildAvaGrid() {
+  const grid = document.getElementById('ava-grid');
+  grid.innerHTML = '';
+  const avs = state.role ? AVATARS[state.role] : Object.values(AVATARS).flat();
+  avs.forEach(a => {
+    const btn = document.createElement('button');
+    btn.className = 'ava-btn' + (state.avatar === a ? ' sel' : '');
+    btn.textContent = a;
+    btn.onclick = () => {
+      state.avatar = a;
+      document.querySelectorAll('.ava-btn').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      document.getElementById('btn2').disabled = false;
+    };
+    grid.appendChild(btn);
+  });
+  if (state.avatar) document.getElementById('btn2').disabled = false;
+}
+
+// ── Confirm ──
+function buildConfirm() {
+  const r = ROLES_DATA[state.role] || ROLES_DATA.dm;
+  document.getElementById('conf-ava').textContent  = state.avatar || '🧑‍💼';
+  document.getElementById('conf-name').textContent = state.name.toUpperCase();
+  document.getElementById('conf-role').textContent = `${r.label} · ${state.zone}`;
+  document.getElementById('conf-hash').textContent = `HASH: ${state.hash || '——'}`;
+  document.getElementById('conf-details').innerHTML =
+    `BASE: ${state.base || '—'} · CATEGORIA: ${state.cat || '—'}<br>WORKER v4 PRONTO PARA SYNC`;
+}
+
+// ── Launch ──
+function launch() {
+  const identity = {
+    name:   state.name,
+    base:   state.base,
+    zone:   state.zone,
+    cat:    state.cat,
+    avatar: state.avatar,
+    role:   state.role,
+    hash:   state.hash,
+  };
+  // Salva local
+  localStorage.setItem('zyro_identity', JSON.stringify(identity));
+
+  // Notifica Shell (index.html)
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'ZYRO_SETUP_COMPLETE', identity }, '*');
+  } else {
+    // Standalone (arquivo direto)
+    window.location.href = `gameplay.html?role=${state.role}`;
+  }
+}
+
+// ── Util ──
+function simpleHash(s) {
+  let h = 0xdeadbeef;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 2654435761);
+  return ((h ^ (h >>> 16)) >>> 0).toString(16).toUpperCase().padStart(8, '0');
+}
+</script>
+</body>
+</html>
