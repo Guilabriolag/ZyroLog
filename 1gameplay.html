@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>ZyroLog — Campo</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Oxanium:wght@500;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #05070A; --gold: #D4AF37; --neon: #00FFB2;
+  --cyber: #00C8FF; --pink: #FF2D78; --xp: #B36CFF;
+  --sat: #F7931A; --ok: #39FF14; --panel: rgba(9,12,20,0.97);
+  --border: rgba(212,175,55,0.15);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100dvh; overflow: hidden;
+  background: var(--ink); font-family: 'Oxanium', sans-serif;
+  color: #ddd; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+
+/* ── CANVAS ── */
+canvas#map { display: block; position: absolute; top: 0; left: 0; }
+
+/* ── SPRINT FX ── */
+#sprint-fx {
+  position: absolute; inset: 0; pointer-events: none; z-index: 10;
+  background: radial-gradient(circle, transparent 35%, rgba(255,45,120,.07) 100%);
+  opacity: 0; transition: opacity .1s;
+}
+#sprint-fx.on { opacity: 1; }
+
+/* ── BASE ENTRY FX (Fade quando entra na base) ── */
+#base-entry-fx {
+  position: absolute; inset: 0; pointer-events: none; z-index: 50;
+  background: radial-gradient(circle at var(--bx,50%) var(--by,50%), rgba(212,175,55,0.12) 0%, var(--ink) 70%);
+  opacity: 0; transition: opacity .6s ease;
+}
+#base-entry-fx.on { opacity: 1; }
+
+/* ── HUD TOPO ── */
+#hud-top {
+  position: absolute; top: max(env(safe-area-inset-top),8px);
+  left: 12px; right: 12px; z-index: 100;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  pointer-events: none;
+}
+.hpill {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: clamp(8px,2vw,11px); display: flex; align-items: center; gap: 7px;
+  pointer-events: auto;
+}
+.hp-ava { font-size: clamp(14px,3.5vw,20px); }
+.hp-name { color: var(--neon); font-weight: 700; font-size: clamp(9px,2.2vw,12px); }
+.hp-role { color: #444; font-size: clamp(7px,1.6vw,9px); letter-spacing: .1em; }
+.hp-val { color: var(--gold); font-weight: 700; }
+
+/* ── XP / SATS ── */
+#xp-wrap {
+  position: absolute; top: max(env(safe-area-inset-top),8px);
+  left: 50%; transform: translateX(-50%); z-index: 100;
+  display: flex; gap: 6px; pointer-events: none;
+}
+.xpb {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px;
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(8px,2vw,11px);
+  display: flex; align-items: center; gap: 5px;
+}
+.xpb.xp { border-color: rgba(179,108,255,.3); }
+.xpb.xp .v { color: var(--xp); font-weight: 700; }
+.xpb.sat { border-color: rgba(247,147,26,.3); }
+.xpb.sat .v { color: var(--sat); font-weight: 700; }
+
+/* ── MINIMAP ── */
+#minimap {
+  position: absolute; top: max(env(safe-area-inset-top),8px); right: 12px;
+  width: clamp(80px,18vw,110px); height: clamp(80px,18vw,110px);
+  border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  z-index: 100; box-shadow: 0 0 18px rgba(0,0,0,.6);
+}
+#minimap canvas { display: block; width: 100%; height: 100%; }
+
+/* ── JOYSTICK ── */
+#jw {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom),14px);
+  left: 14px; z-index: 200;
+}
+#jbase {
+  width: clamp(90px,21vw,118px); height: clamp(90px,21vw,118px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212,175,55,.07), rgba(212,175,55,.02));
+  border: 1.5px solid rgba(212,175,55,.22); position: relative; touch-action: none;
+}
+#jstick {
+  position: absolute; width: 42%; height: 42%;
+  background: radial-gradient(circle at 35% 35%, rgba(212,175,55,.9), rgba(180,130,20,.7));
+  border: 1.5px solid rgba(255,255,255,.22); border-radius: 50%;
+  left: 50%; top: 50%; transform: translate(-50%,-50%);
+  box-shadow: 0 0 14px rgba(212,175,55,.4);
+}
+
+/* ── AÇÕES ── */
+#acts {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom),14px);
+  right: 14px; z-index: 200;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.ab {
+  width: clamp(44px,11vw,58px); height: clamp(44px,11vw,58px);
+  border-radius: 50%; background: var(--panel); border: 1.5px solid;
+  font-size: clamp(16px,4vw,22px); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; touch-action: manipulation; transition: all .15s;
+}
+.ab:active { transform: scale(.88); }
+.ab.gold { border-color: var(--gold); box-shadow: 0 0 12px rgba(212,175,55,.3); }
+.ab.pink { border-color: var(--pink); box-shadow: 0 0 12px rgba(255,45,120,.3); }
+.ab.neon { border-color: var(--neon); box-shadow: 0 0 12px rgba(0,255,178,.3); }
+.ab.cyber{ border-color: var(--cyber);box-shadow: 0 0 12px rgba(0,200,255,.3); }
+
+/* ── POI POPUP ── */
+#poi-pop {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom),130px);
+  left: 50%; transform: translateX(-50%) translateY(16px);
+  z-index: 300; min-width: 220px; max-width: min(88vw,320px);
+  background: var(--panel); border: 1px solid; border-radius: 12px;
+  padding: 14px 18px; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: all .3s cubic-bezier(.34,1.56,.64,1);
+}
+#poi-pop.vis { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+#poi-pop.base-type { border-color: var(--gold); box-shadow: 0 0 30px rgba(212,175,55,.2); }
+#poi-pop.poi-type  { border-color: var(--neon); }
+
+#pop-icon { font-size: clamp(28px,7vw,40px); }
+#pop-name {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(6px,1.7vw,9px);
+  letter-spacing: .05em; margin: 6px 0 4px;
+}
+#pop-desc { font-size: clamp(9px,2vw,11px); color: rgba(255,255,255,.55); margin-bottom: 8px; line-height: 1.5; }
+#pop-reward { font-family: 'Share Tech Mono', monospace; font-size: clamp(9px,2vw,11px); color: var(--neon); margin-bottom: 10px; }
+.pop-cta {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(6px,1.6vw,8px);
+  border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer;
+  letter-spacing: .05em; transition: all .15s;
+}
+.pop-cta:active { transform: scale(.95); }
+.pop-cta.gold { color: var(--ink); background: var(--gold); }
+.pop-cta.neon { color: var(--ink); background: var(--neon); }
+
+/* ── BASE ENTRY CARD (quando perto da base) ── */
+#base-card {
+  position: absolute; bottom: max(env(safe-area-inset-bottom),130px);
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  z-index: 400; min-width: 240px; max-width: min(90vw,340px);
+  background: linear-gradient(135deg, rgba(9,12,20,.98), rgba(20,14,4,.98));
+  border: 1px solid var(--gold); border-radius: 14px;
+  padding: 16px 20px; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: all .4s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 0 40px rgba(212,175,55,.15), 0 8px 40px rgba(0,0,0,.6);
+}
+#base-card.vis { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.bc-icon { font-size: clamp(32px,8vw,48px); filter: drop-shadow(0 0 12px var(--gold)); animation: bc-float 2.5s ease-in-out infinite; }
+@keyframes bc-float { 0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)} }
+.bc-name {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(7px,1.8vw,10px);
+  color: var(--gold); margin: 8px 0 4px; letter-spacing: .06em;
+}
+.bc-sub { font-size: clamp(9px,2vw,11px); color: rgba(255,255,255,.45); margin-bottom: 12px; line-height: 1.5; }
+.bc-enter {
+  width: 100%; font-family: 'Press Start 2P', monospace; font-size: clamp(7px,1.8vw,10px);
+  color: var(--ink); background: linear-gradient(135deg, var(--gold), #FF7B00);
+  border: none; padding: clamp(10px,2vh,14px); border-radius: 8px; cursor: pointer;
+  letter-spacing: .07em; box-shadow: 0 0 24px rgba(212,175,55,.3);
+  transition: all .2s;
+}
+.bc-enter:active { transform: scale(.97); }
+
+/* ── MISSION FLASH ── */
+#mflash {
+  position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+  z-index: 350; background: var(--panel); border: 1px solid var(--pink);
+  border-radius: 20px; padding: 7px 18px;
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(8px,2vw,10px);
+  color: var(--pink); letter-spacing: .1em; opacity: 0; transition: opacity .3s;
+  pointer-events: none; white-space: nowrap; max-width: 85vw; overflow: hidden; text-overflow: ellipsis;
+}
+#mflash.vis { opacity: 1; }
+
+/* ── TOAST ── */
+#toast {
+  position: absolute; top: 56px; left: 50%; transform: translateX(-50%);
+  z-index: 500; background: var(--panel); border: 1px solid var(--neon); color: var(--neon);
+  font-family: 'Share Tech Mono', monospace; font-size: clamp(8px,2vw,10px); letter-spacing: .1em;
+  padding: 6px 18px; border-radius: 20px; opacity: 0; transition: opacity .3s;
+  pointer-events: none; white-space: nowrap; max-width: 85vw; overflow: hidden; text-overflow: ellipsis;
+}
+#toast.vis { opacity: 1; }
+#toast.gold { border-color: var(--gold); color: var(--gold); }
+#toast.sat  { border-color: var(--sat);  color: var(--sat); }
+#toast.xp   { border-color: var(--xp);   color: var(--xp); }
+#toast.ok   { border-color: var(--ok);   color: var(--ok); }
+#toast.pink { border-color: var(--pink); color: var(--pink); }
+</style>
+</head>
+<body>
+
+<canvas id="map"></canvas>
+<div id="sprint-fx"></div>
+<div id="base-entry-fx"></div>
+
+<!-- HUD TOPO -->
+<div id="hud-top">
+  <div class="hpill">
+    <span class="hp-ava" id="h-ava">🏍️</span>
+    <div>
+      <div class="hp-name" id="h-name">RODRIGO</div>
+      <div class="hp-role" id="h-role">Motoboy</div>
+    </div>
+  </div>
+  <div class="hpill" id="zone-pill">
+    <span style="color:#444;font-size:clamp(8px,1.8vw,10px);">ZONA</span>
+    <span class="hp-val" id="h-zone">Alphaville</span>
+  </div>
+</div>
+
+<!-- XP/Sats -->
+<div id="xp-wrap">
+  <div class="xpb xp">⬡ <span class="v" id="h-xp">0</span> XP</div>
+  <div class="xpb sat">₿ <span class="v" id="h-sat">0</span> Sats</div>
+</div>
+
+<!-- Minimap -->
+<div id="minimap"><canvas id="mm"></canvas></div>
+
+<!-- Joystick -->
+<div id="jw">
+  <div id="jbase"><div id="jstick"></div></div>
+</div>
+
+<!-- Ações -->
+<div id="acts">
+  <button class="ab gold" onclick="triggerInteract()" title="Interagir">⚡</button>
+  <button class="ab pink" onpointerdown="sprintOn()" onpointerup="sprintOff()" title="Sprint">🔥</button>
+  <button class="ab neon" onclick="openMissions()" title="Missões">🎯</button>
+  <button class="ab cyber" onclick="pingShell()" title="Contato">📡</button>
+</div>
+
+<!-- POI Popup -->
+<div id="poi-pop">
+  <div id="pop-icon">📦</div>
+  <div id="pop-name">POI</div>
+  <div id="pop-desc">Descrição</div>
+  <div id="pop-reward"></div>
+  <button class="pop-cta neon" id="pop-btn" onclick="doInteract()">INTERAGIR</button>
+</div>
+
+<!-- Base Entry Card -->
+<div id="base-card">
+  <div class="bc-icon" id="bc-icon">🏪</div>
+  <div class="bc-name" id="bc-name">BASE LABRIOLAG</div>
+  <div class="bc-sub">Você está no raio da base.<br>Entre para acessar o painel de gestão.</div>
+  <button class="bc-enter" onclick="enterBase()">🏪 ENTRAR NA BASE ▶</button>
+</div>
+
+<!-- Mission Flash -->
+<div id="mflash"></div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════
+//  IDENTIDADE (URL params ou localStorage)
+// ════════════════════════════════
+const params = new URLSearchParams(location.search);
+const savedId = JSON.parse(localStorage.getItem('zyro_identity') || 'null');
+
+const ROLE_DEFAULTS = {
+  dm: { name:'PEDRO',   role:'Comerciante',     avatar:'🧑‍💼', color:'#D4AF37', speed:2.2, baseIcon:'🏪', baseName:'Moraes Grill' },
+  mb: { name:'RODRIGO', role:'Motoboy',         avatar:'🏍️',  color:'#00FFB2', speed:4.6, baseIcon:'⛽', baseName:'Posto Neon'   },
+  jx: { name:'SCOUT',  role:'Jovem Explorador', avatar:'🛹',  color:'#B36CFF', speed:3.2, baseIcon:'🌳', baseName:'Parque Central'},
+};
+
+const roleKey  = savedId?.role || params.get('role') || 'mb';
+const roleBase = ROLE_DEFAULTS[roleKey] || ROLE_DEFAULTS.mb;
+const identity = {
+  name:   savedId?.name   || roleBase.name,
+  role:   roleBase.role,
+  avatar: savedId?.avatar || roleBase.avatar,
+  color:  roleBase.color,
+  base:   savedId?.base   || roleBase.baseName,
+  zone:   savedId?.zone   || 'Alphaville',
+};
+
+document.getElementById('h-ava').textContent  = identity.avatar;
+document.getElementById('h-name').textContent = identity.name;
+document.getElementById('h-role').textContent = identity.role;
+document.getElementById('h-zone').textContent = identity.zone;
+document.getElementById('bc-icon').textContent = roleBase.baseIcon;
+document.getElementById('bc-name').textContent = identity.base.toUpperCase();
+
+// ════════════════════════════════
+//  POIs DA CIDADE
+// ════════════════════════════════
+const WORLD = 2800;
+const POIS = [
+  { id:'hub',  icon:'🏬', name:'HUB LABLOG',      desc:'Central de distribuição. Aceite missões.',   xp:30, sat:50, color:'#D4AF37', wx:.50, wy:.50, type:'base'  },
+  { id:'mkt',  icon:'🏪', name:'MERCADO CENTRAL', desc:'Parceiro logístico. Entregue pedidos.',       xp:25, sat:30, color:'#F5C518', wx:.22, wy:.30, type:'poi'   },
+  { id:'gas',  icon:'⛽', name:'POSTO NEON',       desc:'Reabaste. Recupere energia +Sats.',           xp:15, sat:40, color:'#FF2D78', wx:.33, wy:.42, type:'poi'   },
+  { id:'phm',  icon:'💊', name:'FARMÁCIA VERDE',  desc:'Kit de cura. +velocidade por 3min.',          xp:20, sat:20, color:'#00FFB2', wx:.64, wy:.22, type:'poi'   },
+  { id:'tec',  icon:'💻', name:'TECH STORE',       desc:'Upgrade. +10% XP/5min.',                     xp:35, sat:60, color:'#00C8FF', wx:.76, wy:.58, type:'poi'   },
+  { id:'prk',  icon:'🌳', name:'PARQUE CENTRAL',  desc:'Ponto de encontro. Raids iniciam aqui.',      xp:18, sat:15, color:'#39FF14', wx:.20, wy:.58, type:'poi'   },
+  { id:'bnk',  icon:'🏦', name:'BANCO LABCOIN',   desc:'10 XP → 25 Sats. Câmbio ao vivo.',           xp:0,  sat:100,color:'#F5C518', wx:.55, wy:.38, type:'poi'   },
+  { id:'std',  icon:'🏟️', name:'ESTÁDIO NEON',    desc:'Arena de eventos. Raids e drops raros.',      xp:50, sat:80, color:'#FF2D78', wx:.15, wy:.78, type:'poi'   },
+  { id:'pos',  icon:'📮', name:'CORREIOS CITY',   desc:'Entregue pacotes. Missão de retorno.',         xp:22, sat:35, color:'#00C8FF', wx:.68, wy:.74, type:'poi'   },
+  { id:'mir',  icon:'🌅', name:'MIRANTE DO SOL',  desc:'Check-in turístico. Prova de presença.',       xp:40, sat:25, color:'#FF7B00', wx:.45, wy:.14, type:'poi'   },
+  { id:'mus',  icon:'🏛️', name:'MUSEU DA CIDADE', desc:'Drops de lore. Fragmentos de Bússola.',        xp:28, sat:20, color:'#FF69B4', wx:.80, wy:.32, type:'poi'   },
+  // BASE DO PLAYER — depende do role
+  { id:'mybase', icon: roleBase.baseIcon, name: identity.base, desc:`Sua base de operações. Acesse o painel de gestão.`, xp:0, sat:0, color:'#D4AF37', wx:.38, wy:.60, type:'base' },
+];
+
+// ════════════════════════════════
+//  CANVAS / ESTADO
+// ════════════════════════════════
+const cvs = document.getElementById('map'); const ctx = cvs.getContext('2d');
+const mmCvs = document.getElementById('mm'); const mmX = mmCvs.getContext('2d');
+
+let player = { x:WORLD/2, y:WORLD/2, vx:0, vy:0, r:14, sprinting:false };
+let joy = { active:false, x:0, y:0 }, keys = {};
+let xp = 0, sats = 0;
+let nearPOI = null, nearBase = null;
+let paused = false, animT = 0, lastTime = 0;
+let npcs = [];
+
+function resize() {
+  cvs.width  = window.innerWidth;
+  cvs.height = window.innerHeight;
+  const mm = document.getElementById('minimap');
+  mmCvs.width  = mm.clientWidth;
+  mmCvs.height = mm.clientHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ════════════════════════════════
+//  NPCs
+// ════════════════════════════════
+(function spawnNPCs() {
+  const t=[{e:'🚶',s:.28},{e:'🚴',s:.48},{e:'🛵',s:.56},{e:'👮',s:.3},{e:'🛺',s:.5},{e:'🧑‍🍳',s:.22}];
+  npcs = Array.from({length:16}, () => {
+    const r=t[Math.floor(Math.random()*t.length)];
+    return { x:200+Math.random()*(WORLD-400), y:200+Math.random()*(WORLD-400),
+      vx:(Math.random()-.5)*r.s*55, vy:(Math.random()-.5)*r.s*55,
+      r:10, e:r.e, timer:0, turn:2+Math.random()*5 };
+  });
+})();
+
+// ════════════════════════════════
+//  JOYSTICK
+// ════════════════════════════════
+const jb=document.getElementById('jbase'), js=document.getElementById('jstick');
+jb.addEventListener('touchstart',e=>{e.preventDefault();joy.active=true;if(navigator.vibrate)navigator.vibrate(8);},{passive:false});
+jb.addEventListener('touchend',  e=>{e.preventDefault();resetJoy();},{passive:false});
+jb.addEventListener('touchmove', e=>{e.preventDefault();moveJoy(e);},{passive:false});
+jb.addEventListener('mousedown', ()=>joy.active=true);
+document.addEventListener('mouseup', resetJoy);
+document.addEventListener('mousemove', moveJoy);
+document.addEventListener('keydown', e=>{keys[e.key]=true;if(e.key===' ')triggerInteract();if(e.key==='Shift')sprintOn();});
+document.addEventListener('keyup',   e=>{keys[e.key]=false;if(e.key==='Shift')sprintOff();});
+
+function resetJoy(){joy.active=false;joy.x=0;joy.y=0;js.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(212,175,55,.9),rgba(180,130,20,.7));border:1.5px solid rgba(255,255,255,.22);box-shadow:0 0 14px rgba(212,175,55,.4);';}
+function moveJoy(e){
+  if(!joy.active) return;
+  const rect=jb.getBoundingClientRect();
+  const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+  const px=e.touches?e.touches[0].clientX:e.clientX;
+  const py=e.touches?e.touches[0].clientY:e.clientY;
+  let dx=px-cx, dy=py-cy;
+  const max=rect.width/2-6;
+  const dist=Math.min(Math.hypot(dx,dy),max), ang=Math.atan2(dy,dx);
+  js.style.left=(rect.width/2+dist*Math.cos(ang))+'px';
+  js.style.top=(rect.height/2+dist*Math.sin(ang))+'px';
+  js.style.transform='translate(-50%,-50%)';
+  joy.x=Math.cos(ang)*(dist/max); joy.y=Math.sin(ang)*(dist/max);
+}
+function kIn(){
+  let kx=0,ky=0;
+  if(keys['ArrowLeft']||keys['a']||keys['A'])kx=-1;
+  if(keys['ArrowRight']||keys['d']||keys['D'])kx=1;
+  if(keys['ArrowUp']||keys['w']||keys['W'])ky=-1;
+  if(keys['ArrowDown']||keys['s']||keys['S'])ky=1;
+  if(kx&&ky){kx*=.707;ky*=.707;} return{x:kx,y:ky};
+}
+function sprintOn(){player.sprinting=true;document.getElementById('sprint-fx').classList.add('on');}
+function sprintOff(){player.sprinting=false;document.getElementById('sprint-fx').classList.remove('on');}
+
+// ════════════════════════════════
+//  UPDATE
+// ════════════════════════════════
+function update(dt) {
+  if(paused) return;
+  const spd = (player.sprinting ? roleBase.speed*1.9 : roleBase.speed) * 175;
+  const ki=kIn(), ix=joy.x||ki.x, iy=joy.y||ki.y;
+  player.vx+=(ix*spd-player.vx)*14*dt;
+  player.vy+=(iy*spd-player.vy)*14*dt;
+  player.x=Math.max(player.r,Math.min(WORLD-player.r,player.x+player.vx*dt));
+  player.y=Math.max(player.r,Math.min(WORLD-player.r,player.y+player.vy*dt));
+
+  // NPCs
+  npcs.forEach(n=>{
+    n.timer+=dt;
+    if(n.timer>=n.turn){n.vx=(Math.random()-.5)*55;n.vy=(Math.random()-.5)*55;n.timer=0;n.turn=2+Math.random()*5;}
+    n.x=Math.max(n.r,Math.min(WORLD-n.r,n.x+n.vx*dt));
+    n.y=Math.max(n.r,Math.min(WORLD-n.r,n.y+n.vy*dt));
+  });
+
+  // Proximidade POIs
+  let bPOI=null, bBase=null, bDist=Infinity, bBaseDist=Infinity;
+  POIS.forEach(p=>{
+    const d=Math.hypot(player.x-p.wx*WORLD, player.y-p.wy*WORLD);
+    if(p.type==='base'){
+      if(d<95&&d<bBaseDist){bBaseDist=d;bBase=p;}
+    } else {
+      if(d<88&&d<bDist){bDist=d;bPOI=p;}
+    }
+  });
+
+  // Base collision
+  if(bBase!==nearBase) {
+    nearBase=bBase;
+    updateBaseCard(bBase);
+    // Efeito de iluminação da base
+    if(bBase) {
+      const bx=(bBase.wx*WORLD-player.x+cvs.width/2)/cvs.width*100;
+      const by=(bBase.wy*WORLD-player.y+cvs.height/2)/cvs.height*100;
+      const fx=document.getElementById('base-entry-fx');
+      fx.style.setProperty('--bx',bx+'%'); fx.style.setProperty('--by',by+'%');
+      fx.classList.add('on');
+    } else {
+      document.getElementById('base-entry-fx').classList.remove('on');
+    }
+  }
+  if(bPOI!==nearPOI){nearPOI=bPOI;updatePOIPop(bPOI);}
+
+  // Reporta posição ao Shell
+  notifyShell({type:'ZYRO_POSITION_UPDATE',x:player.x,y:player.y});
+}
+
+// ════════════════════════════════
+//  DRAW
+// ════════════════════════════════
+function draw(ts) {
+  animT=ts;
+  const W=cvs.width, H=cvs.height;
+  const camX=player.x-W/2, camY=player.y-H/2;
+  ctx.fillStyle='#080B14'; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.translate(-camX,-camY);
+
+  // RUAS
+  const BLK=155, RD=27;
+  for(let gx=0;gx<WORLD;gx+=BLK)for(let gy=0;gy<WORLD;gy+=BLK){ctx.fillStyle='#0E1525';ctx.fillRect(gx+RD/2,gy+RD/2,BLK-RD,BLK-RD);}
+  ctx.fillStyle='#111B2C';
+  for(let gy=0;gy<WORLD;gy+=BLK)ctx.fillRect(0,gy,WORLD,RD);
+  for(let gx=0;gx<WORLD;gx+=BLK)ctx.fillRect(gx,0,RD,WORLD);
+  ctx.strokeStyle='rgba(212,175,55,0.07)';ctx.lineWidth=1.5;ctx.setLineDash([9,16]);
+  for(let gy=0;gy<WORLD;gy+=BLK){ctx.beginPath();ctx.moveTo(0,gy+RD/2);ctx.lineTo(WORLD,gy+RD/2);ctx.stroke();}
+  for(let gx=0;gx<WORLD;gx+=BLK){ctx.beginPath();ctx.moveTo(gx+RD/2,0);ctx.lineTo(gx+RD/2,WORLD);ctx.stroke();}
+  ctx.setLineDash([]);
+
+  // POIs
+  const pulse=0.5+0.5*Math.sin(animT*.0018);
+  POIS.forEach(p=>{
+    const px=p.wx*WORLD, py=p.wy*WORLD;
+    const near=(nearPOI===p||nearBase===p);
+    const pp=0.5+0.5*Math.sin(animT*.002+px*.001);
+    const isBase=p.type==='base';
+
+    // Aura
+    const g=ctx.createRadialGradient(px,py,0,px,py,near?90:60);
+    g.addColorStop(0,hexA(p.color,near?.3+pp*.12:.09+pp*.05));
+    g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(px,py,near?90:60,0,Math.PI*2); ctx.fill();
+
+    // Círculo base
+    if(isBase) {
+      // Base tem anel dourado especial
+      ctx.strokeStyle=hexA(p.color,.5+pulse*.3); ctx.lineWidth=near?3:2;
+      ctx.setLineDash([6,5]);
+      ctx.beginPath(); ctx.arc(px,py,32,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle=hexA(p.color,.12+pp*.08);
+    ctx.beginPath(); ctx.arc(px,py,isBase?28:23,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=hexA(p.color,near?.75:.45+pp*.12); ctx.lineWidth=near?2.5:1.5;
+    ctx.beginPath(); ctx.arc(px,py,isBase?28:23,0,Math.PI*2); ctx.stroke();
+
+    // Ícone
+    ctx.font=`${near?22:18}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(p.icon,px,py);
+
+    // Label
+    ctx.font=`bold ${near?9:7}px "Oxanium",sans-serif`;
+    ctx.fillStyle=near?p.color:'rgba(255,255,255,0.4)';
+    ctx.fillText(p.name.substring(0,14),px,py+36);
+
+    // Anel de proximidade
+    if(near){
+      ctx.strokeStyle=hexA(p.color,.35+pp*.25); ctx.lineWidth=1.5; ctx.setLineDash([4,8]);
+      ctx.beginPath(); ctx.arc(px,py,isBase?100:86,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    }
+  });
+
+  // NPCs
+  npcs.forEach(n=>{
+    ctx.font='13px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(n.e,n.x,n.y);
+    ctx.fillStyle='rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(n.x,n.y+n.r+1,7,3,0,0,Math.PI*2); ctx.fill();
+  });
+
+  // PLAYER
+  const pp2=0.5+0.5*Math.sin(animT*.003);
+  ctx.fillStyle='rgba(0,0,0,.35)';
+  ctx.beginPath(); ctx.ellipse(player.x,player.y+player.r+2,player.r-2,5,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle=hexA(identity.color,.65+pp2*.3); ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(player.x,player.y,player.r+5,0,Math.PI*2); ctx.stroke();
+  ctx.font=`${player.r*1.75}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(identity.avatar,player.x,player.y);
+
+  // Sprint trail
+  if(player.sprinting&&(Math.abs(player.vx)>10||Math.abs(player.vy)>10)){
+    for(let i=1;i<=4;i++){
+      ctx.globalAlpha=.22/i; ctx.font=`${player.r*1.3}px serif`;
+      ctx.fillText(identity.avatar,player.x-player.vx*.011*i,player.y-player.vy*.011*i);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  ctx.restore();
+  drawMM(camX,camY,W,H);
+}
+
+function drawMM(camX,camY,W,H){
+  const S=mmCvs.width,SH=mmCvs.height,sc=S/WORLD;
+  mmX.fillStyle='#080B14'; mmX.fillRect(0,0,S,SH);
+  const BLK=155*sc,RD=27*sc;
+  mmX.fillStyle='#111824';
+  for(let gx=0;gx<S;gx+=BLK)mmX.fillRect(gx,0,RD,SH);
+  for(let gy=0;gy<SH;gy+=BLK)mmX.fillRect(0,gy,S,RD);
+  POIS.forEach(p=>{
+    mmX.fillStyle=p.color;
+    mmX.beginPath();mmX.arc(p.wx*S,p.wy*SH,p.type==='base'?4.5:3,0,Math.PI*2);mmX.fill();
+  });
+  mmX.strokeStyle='rgba(255,255,255,.18)';mmX.lineWidth=1;mmX.setLineDash([3,4]);
+  mmX.strokeRect(camX*sc,camY*sc,W*sc,H*sc);mmX.setLineDash([]);
+  mmX.fillStyle=identity.color;mmX.shadowColor=identity.color;mmX.shadowBlur=5;
+  mmX.beginPath();mmX.arc(player.x*sc,player.y*sc,4.5,0,Math.PI*2);mmX.fill();
+  mmX.shadowBlur=0;
+  mmX.strokeStyle='rgba(212,175,55,.25)';mmX.lineWidth=1;mmX.strokeRect(0,0,S,SH);
+}
+
+// ════════════════════════════════
+//  INTERAÇÃO
+// ════════════════════════════════
+function updatePOIPop(p) {
+  const pop=document.getElementById('poi-pop');
+  if(!p){pop.classList.remove('vis');return;}
+  document.getElementById('pop-icon').textContent=p.icon;
+  document.getElementById('pop-name').textContent=p.name;
+  document.getElementById('pop-name').style.color=p.color;
+  document.getElementById('pop-desc').textContent=p.desc;
+  document.getElementById('pop-reward').textContent=`+${p.xp} XP  ·  +${p.sat} Sats`;
+  pop.className='vis poi-type';
+}
+
+function updateBaseCard(b) {
+  const bc=document.getElementById('base-card');
+  if(!b){bc.classList.remove('vis');return;}
+  document.getElementById('bc-icon').textContent=b.icon;
+  document.getElementById('bc-name').textContent=b.name.toUpperCase();
+  bc.classList.add('vis');
+}
+
+function triggerInteract(){
+  if(nearBase){ enterBase(); return; }
+  if(!nearPOI){ gToast('Aproxime-se de um POI!'); return; }
+  doInteract();
+}
+
+function doInteract(){
+  if(!nearPOI) return;
+  const p=nearPOI;
+  xp+=p.xp; sats+=p.sat;
+  document.getElementById('h-xp').textContent=xp;
+  document.getElementById('h-sat').textContent=sats;
+  notifyShell({type:'ZYRO_EARN_XP',amount:p.xp});
+  notifyShell({type:'ZYRO_EARN_SATS',amount:p.sat});
+  gToast(`${p.icon} ${p.name} +${p.xp}XP +${p.sat}Sats`,'sat');
+  if(navigator.vibrate) navigator.vibrate([40,20,40]);
+  document.getElementById('poi-pop').classList.remove('vis');
+  setTimeout(()=>updatePOIPop(nearPOI),1800);
+}
+
+// ════════════════════════════════
+//  ENTRADA NA BASE — A TRANSIÇÃO
+// ════════════════════════════════
+function enterBase() {
+  const b = nearBase || POIS.find(p=>p.id==='mybase');
+  if(!b) return;
+
+  paused = true;
+  document.getElementById('base-card').classList.remove('vis');
+  document.getElementById('base-entry-fx').style.opacity = '1';
+
+  gToast(`🏪 CONEXÃO ESTABELECIDA · ${b.name}`, 'gold');
+  if(navigator.vibrate) navigator.vibrate([80,40,80,40,160]);
+
+  // Notifica Shell para abrir Dashboard
+  setTimeout(() => {
+    notifyShell({ type: 'ZYRO_ENTER_BASE', baseName: b.name });
+    // Standalone: mostra overlay local
+    if(!isInShell()) showLocalBase(b.name);
+  }, 400);
+}
+
+function showLocalBase(baseName) {
+  // Cria overlay local para quem usa o arquivo sem index.html
+  let ov = document.getElementById('local-base-ov');
+  if(!ov) {
+    ov = document.createElement('div');
+    ov.id='local-base-ov';
+    ov.style.cssText=`position:fixed;inset:0;z-index:9999;background:rgba(5,7,10,.96);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;`;
+    ov.innerHTML=`
+      <div style="width:100%;max-height:90dvh;background:#0E1220;border-top:1px solid #D4AF37;border-radius:20px 20px 0 0;overflow:hidden;transform:translateY(100%);transition:transform .55s cubic-bezier(.34,1.26,.64,1);">
+        <div style="width:40px;height:4px;background:rgba(212,175,55,.3);border-radius:2px;margin:12px auto 0;"></div>
+        <button onclick="closeLocalBase()" style="position:absolute;top:12px;right:16px;font-family:'Press Start 2P',monospace;font-size:8px;color:rgba(255,255,255,.3);background:transparent;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:5px 10px;cursor:pointer;">✕ SAIR</button>
+        <iframe src="dashboard.html?base=${encodeURIComponent(baseName)}" style="width:100%;height:calc(90dvh - 60px);border:none;display:block;"></iframe>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('div').offsetHeight; // force reflow
+    requestAnimationFrame(()=>ov.querySelector('div').style.transform='translateY(0)');
+  }
+  ov.style.display='flex';
+}
+
+function closeLocalBase() {
+  const ov=document.getElementById('local-base-ov');
+  if(ov){ ov.querySelector('div').style.transform='translateY(100%)'; setTimeout(()=>ov.style.display='none',600); }
+  paused=false;
+  document.getElementById('base-entry-fx').classList.remove('on');
+}
+
+// ════════════════════════════════
+//  MISSÕES
+// ════════════════════════════════
+function openMissions() {
+  const m=['⚡ RAID RELÂMPAGO · 3 entregas em 15min','🎯 SPRINT TOTAL · 60s de velocidade máxima','🏆 TORNEIO DO BAIRRO · 4 POIs turísticos'];
+  gToast(m[Math.floor(Math.random()*m.length)],'pink');
+}
+
+function pingShell() {
+  notifyShell({ type:'ZYRO_BANNER', msg:`📡 SINAL DO CAMPO · ${identity.name} · ${identity.zone}` });
+  gToast('Sinal enviado ao Dungeon Master','ok');
+}
+
+// ════════════════════════════════
+//  COMUNICAÇÃO COM SHELL
+// ════════════════════════════════
+function isInShell() { return window.parent && window.parent !== window; }
+function notifyShell(msg) {
+  if(isInShell()) window.parent.postMessage(msg, '*');
+}
+
+// Recebe mensagens do Shell
+window.addEventListener('message', e=>{
+  const d=e.data;
+  if(!d||!d.type) return;
+  if(d.type==='ZYRO_PAUSE_GAME') { paused=true; }
+  if(d.type==='ZYRO_RESUME_GAME') { paused=false; closeLocalBase(); document.getElementById('base-entry-fx').classList.remove('on'); }
+  if(d.type==='ZYRO_MISSION_SPAWN') {
+    const f=document.getElementById('mflash');
+    f.textContent=`🎯 ${d.mission?.name||'MISSÃO'} · ${d.mission?.time||''}`;
+    f.classList.add('vis'); setTimeout(()=>f.classList.remove('vis'),4500);
+  }
+});
+
+// ════════════════════════════════
+//  TOAST
+// ════════════════════════════════
+let toastT;
+function gToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`vis ${type}`;
+  clearTimeout(toastT); toastT=setTimeout(()=>t.className='',3200);
+}
+
+// ════════════════════════════════
+//  GAME LOOP
+// ════════════════════════════════
+function loop(ts){
+  const dt=Math.min((ts-lastTime)/1000,.1);
+  if(lastTime) { update(dt); draw(ts); }
+  lastTime=ts;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ════════════════════════════════
+//  UTIL
+// ════════════════════════════════
+function hexA(hex,a){
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+</script>
+</body>
+</html>
